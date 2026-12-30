@@ -5,7 +5,7 @@ import java.util.regex.Pattern
 /**
  * Leaves house numbers and the icons of hidden [PoiGroup]s out of a render theme, by dropping the drawing
  * instructions from its XML; what is not in the theme costs nothing to draw. (Names of hidden points of
- * interest: [QuietMapStore].)
+ * interest: [QuietMapStore].) Traffic lights are never drawn.
  *
  * With points of interest shown, names along streets and streams do not compete with them for space: the
  * library keeps labels apart by their bounding boxes, and that of a slanting street name is so large that
@@ -17,6 +17,9 @@ object MapDetail {
         Pattern.compile("<!--.*?-->|<(/?)(rule|symbol|caption|pathText)\\b([^>]*?)(/?)>", Pattern.DOTALL)
     private val KEY = Regex("\\bk=\"([^\"]*)\"")
     private val VALUE = Regex("\\bv=\"([^\"]*)\"")
+
+    /** Icons that say nothing useful to a walker and only fill up the map. */
+    private val NEVER = setOf("traffic_signals")
 
     private const val PRIORITY = "priority="
     private const val DISPLAY = "display="
@@ -47,7 +50,7 @@ object MapDetail {
                 tag == "caption" && icons && PRIORITY !in attributes && isLandscape(rules) ->
                     "<caption priority=\"20\"$attributes$selfClosing>"
                 tag == "symbol" -> when {
-                    groupOf(rules) in hidden -> ""
+                    groupOf(rules) in hidden || rules.any { rule -> rule.values.any { it in NEVER } } -> ""
                     PRIORITY in attributes -> text // the style has its own order
                     else -> "<symbol priority=\"10\"$attributes$selfClosing>"
                 }

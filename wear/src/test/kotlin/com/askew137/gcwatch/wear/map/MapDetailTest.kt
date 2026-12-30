@@ -37,7 +37,7 @@ class MapDetailTest {
             val result = MapDetail.apply(theme, houseNumbers = false, hidden = emptySet())
             assertEquals(elements(theme, "caption").size - numbers, elements(result, "caption").size)
             assertFalse(elements(result, "caption").any { it.getAttribute("k") == "addr:housenumber" })
-            assertEquals(elements(theme, "symbol").size, elements(result, "symbol").size)
+            assertEquals(elements(theme, "symbol").count { !it.isUnder("highway", "traffic_signals") }, elements(result, "symbol").size)
         }
     }
 
@@ -73,6 +73,22 @@ class MapDetailTest {
     }
 
     @Test
+    fun trafficLightsAreNeverDrawn() {
+        for (name in themes) {
+            assertTrue(elements(builtIn(name), "symbol").any { it.isUnder("highway", "traffic_signals") })
+            val result = MapDetail.apply(builtIn(name), houseNumbers = true, hidden = emptySet())
+            assertTrue(elements(result, "symbol").none { it.isUnder("highway", "traffic_signals") })
+        }
+    }
+
+    /** `v="~"` means "without this tag": the night map used to name streams instead of streets. */
+    @Test
+    fun nightMapNamesStreets() {
+        val names = elements(File("src/main/assets/themes/night_theme.xml").readText(), "pathText")
+        assertTrue(names.any { it.isUnder("highway", "*") })
+    }
+
+    @Test
     fun groupsComeFromTheTags() {
         fun group(vararg tags: Pair<String, String>) = PoiGroup.of(tags.map { Tag(it.first, it.second) })
         assertEquals(PoiGroup.CAR, group("amenity" to "parking", "name" to "P1"))
@@ -100,7 +116,7 @@ class MapDetailTest {
             val plain = MapDetail.apply(builtIn(name), houseNumbers = true, hidden = PoiGroup.entries.toSet())
             fun always(xml: String) = elements(xml, "pathText").count { it.getAttribute("display") == "always" }
             assertEquals(always(builtIn(name)), always(plain))
-            assertEquals(elements(builtIn(name), "symbol").size, elements(result, "symbol").size)
+            assertEquals(elements(builtIn(name), "symbol").count { !it.isUnder("highway", "traffic_signals") }, elements(result, "symbol").size)
         }
     }
 
@@ -120,7 +136,7 @@ class MapDetailTest {
                 rule.getAttribute("k").split('|').none { it in notPlaces } && values.none { it == "*" || it == "~" || it == "yes" }
             } ?: continue
             for (value in rule.getAttribute("v").split('|')) {
-                if (value == "weir") continue // a water feature, not a point of interest
+                if (value == "weir" || value == "traffic_signals") continue // a water feature; never drawn
                 assertTrue("$name: $value", languages.all { value in it })
             }
         }

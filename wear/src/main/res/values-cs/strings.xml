@@ -95,8 +95,9 @@
     <string name="pois_label">Body zájmu</string>
     <string name="pois_note">klepnutím na ikonu zjistíš, co to je</string>
     <string name="poi_group_transit">Zastávky a nádraží</string>
+    <string name="poi_group_transit_note">autobusy, tramvaje, vlaky, letiště</string>
     <string name="poi_group_car">Auto</string>
-    <string name="poi_group_car_note">parkoviště, benzinky, semafory, závory</string>
+    <string name="poi_group_car_note">parkoviště, benzinky, závory</string>
     <string name="poi_group_services">Obchody a služby</string>
     <string name="poi_group_services_note">jídlo, nákupy, lékaři, úřady, ubytování</string>
     <string name="poi_group_sights">Výlety a památky</string>

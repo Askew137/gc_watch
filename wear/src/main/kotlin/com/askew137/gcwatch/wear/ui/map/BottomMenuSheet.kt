@@ -436,7 +436,7 @@ private fun GivenThemeTab(
         Text(stringResource(R.string.pois_note), fontSize = 9.sp, color = Color.Gray, textAlign = TextAlign.Center)
         PoiGroup.entries.forEach { group ->
             Spacer(Modifier.height(4.dp))
-            LookSwitch(stringResource(group.labelRes), group.noteRes?.let { stringResource(it) }, group !in hiddenPois) { shown ->
+            LookSwitch(stringResource(group.labelRes), stringResource(group.noteRes), group !in hiddenPois) { shown ->
                 onHiddenPoisChange(if (shown) hiddenPois - group else hiddenPois + group)
             }
         }

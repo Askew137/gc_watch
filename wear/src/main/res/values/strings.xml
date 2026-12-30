@@ -106,8 +106,9 @@
     <string name="pois_label">Points of interest</string>
     <string name="pois_note">tap an icon to see what it is</string>
     <string name="poi_group_transit">Stops and stations</string>
+    <string name="poi_group_transit_note">buses, trams, trains, airports</string>
     <string name="poi_group_car">Car</string>
-    <string name="poi_group_car_note">parking, petrol, traffic lights, gates</string>
+    <string name="poi_group_car_note">parking, petrol, gates</string>
     <string name="poi_group_services">Shops and services</string>
     <string name="poi_group_services_note">food, shopping, doctors, offices, hotels</string>
     <string name="poi_group_sights">Sights and outdoors</string>

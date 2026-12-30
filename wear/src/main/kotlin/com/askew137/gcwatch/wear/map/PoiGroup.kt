@@ -12,8 +12,8 @@ import org.mapsforge.map.datastore.PointOfInterest
 import org.mapsforge.map.datastore.Way
 
 /** Points of interest are shown and hidden by these groups. */
-enum class PoiGroup(@StringRes val labelRes: Int, @StringRes val noteRes: Int? = null) {
-    TRANSIT(R.string.poi_group_transit),
+enum class PoiGroup(@StringRes val labelRes: Int, @StringRes val noteRes: Int) {
+    TRANSIT(R.string.poi_group_transit, R.string.poi_group_transit_note),
     CAR(R.string.poi_group_car, R.string.poi_group_car_note),
     SERVICES(R.string.poi_group_services, R.string.poi_group_services_note),
     SIGHTS(R.string.poi_group_sights, R.string.poi_group_sights_note);
@@ -30,7 +30,7 @@ enum class PoiGroup(@StringRes val labelRes: Int, @StringRes val noteRes: Int? =
             put(TRANSIT, "bus_stop bus_station tram_stop halt station train_station subway light_rail ferry_terminal taxi bicycle_rental")
             put(TRANSIT, "helipad aerodrome airport")
             put(CAR, "parking fuel charging_station car_wash car_rental car car_repair car_parts motorcycle")
-            put(CAR, "traffic_signals crossing level_crossing")
+            put(CAR, "crossing level_crossing")
             put(SERVICES, "hotel hostel guest_house motel chalet caravan_site")
             put(SIGHTS, "place_of_worship church cathedral chapel grave_yard theatre cinema castle ruins museum")
             put(SIGHTS, "shelter drinking_water fountain bench toilets")

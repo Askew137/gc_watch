@@ -95,8 +95,9 @@
     <string name="pois_label">Orte (POI)</string>
     <string name="pois_note">Symbol antippen zeigt, was es ist</string>
     <string name="poi_group_transit">Haltestellen</string>
+    <string name="poi_group_transit_note">Busse, Straßenbahnen, Züge, Flughäfen</string>
     <string name="poi_group_car">Auto</string>
-    <string name="poi_group_car_note">Parkplätze, Tankstellen, Ampeln, Schranken</string>
+    <string name="poi_group_car_note">Parkplätze, Tankstellen, Schranken</string>
     <string name="poi_group_services">Läden und Dienste</string>
     <string name="poi_group_services_note">Essen, Einkauf, Ärzte, Ämter, Hotels</string>
     <string name="poi_group_sights">Ausflug und Kultur</string>
