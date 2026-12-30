@@ -347,6 +347,7 @@ fun MapScreen(
                 config = config,
                 availableMaps = availableMaps,
                 selectedMaps = selectedMaps,
+                usedMaps = effectiveMaps,
                 automaticMapSelection = automaticMapSelection,
                 mapLook = mapLook,
                 onMapLookChange = {

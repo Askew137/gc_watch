@@ -83,4 +83,8 @@
     <string name="map_look_light">Světlý</string>
     <string name="map_look_paper">Papírový</string>
     <string name="map_look_muted">Tlumený</string>
+    <string name="maps_on_watch">Mapy v hodinkách</string>
+    <string name="maps_picked_by_location">vybírají se samy</string>
+    <string name="map_in_use">používá se</string>
+    <string name="map_elsewhere">mimo tuto oblast</string>
 </resources>

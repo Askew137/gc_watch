@@ -83,4 +83,8 @@
     <string name="map_look_light">Hell</string>
     <string name="map_look_paper">Papier</string>
     <string name="map_look_muted">Gedämpft</string>
+    <string name="maps_on_watch">Karten auf der Uhr</string>
+    <string name="maps_picked_by_location">automatisch gewählt</string>
+    <string name="map_in_use">wird genutzt</string>
+    <string name="map_elsewhere">außerhalb</string>
 </resources>

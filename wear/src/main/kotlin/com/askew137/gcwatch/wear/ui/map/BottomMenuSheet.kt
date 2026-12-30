@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +67,7 @@ fun BottomMenuSheet(
     config: AppConfig,
     availableMaps: List<File>,
     selectedMaps: List<File>,
+    usedMaps: List<File>,
     automaticMapSelection: Boolean,
     showTrails: Boolean,
     onShowTrailsChange: (Boolean) -> Unit,
@@ -129,6 +131,7 @@ fun BottomMenuSheet(
                 0 -> MapyTab(
                     availableMaps = availableMaps,
                     selectedMaps = selectedMaps,
+                    usedMaps = usedMaps,
                     automatic = automaticMapSelection,
                     showTrails = showTrails,
                     onShowTrailsChange = onShowTrailsChange,
@@ -163,6 +166,7 @@ fun BottomMenuSheet(
 private fun MapyTab(
     availableMaps: List<File>,
     selectedMaps: List<File>,
+    usedMaps: List<File>,
     automatic: Boolean,
     showTrails: Boolean,
     onShowTrailsChange: (Boolean) -> Unit,
@@ -204,6 +208,14 @@ private fun MapyTab(
                 checkedEndBackgroundColor = Color.Transparent,
             ),
         )
+        // The map files are content, not settings: own heading, filled cards, no switches.
+        if (availableMaps.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.maps_on_watch), fontSize = 10.sp, color = Color.Gray)
+            if (automatic && !deleting) {
+                Text(stringResource(R.string.maps_picked_by_location), fontSize = 9.sp, color = Color.Gray)
+            }
+        }
         Spacer(Modifier.height(4.dp))
         availableMaps.forEach { file ->
             if (deleting) {
@@ -223,6 +235,22 @@ private fun MapyTab(
                         checkedEndBackgroundColor = Color(0xFF5A1010),
                     ),
                 )
+            } else if (automatic) {
+                val used = file in usedMaps
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MAP_CARD, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text(file.name, fontSize = 11.sp, maxLines = 1, color = if (used) Color.White else Color.Gray)
+                    Text(
+                        formatSize(file.length()) + " · " +
+                            stringResource(if (used) R.string.map_in_use else R.string.map_elsewhere),
+                        fontSize = 9.sp,
+                        color = if (used) MaterialTheme.colors.primary else Color.Gray,
+                    )
+                }
             } else {
                 val isChecked = file in selectedMaps
                 ToggleChip(
@@ -232,14 +260,18 @@ private fun MapyTab(
                         onSelectionChange(newSelection, automatic)
                     },
                     label = { Text(file.name, fontSize = 11.sp, maxLines = 1) },
-                    toggleControl = { Switch(checked = isChecked) },
+                    secondaryLabel = { Text(formatSize(file.length()), fontSize = 9.sp, color = Color.Gray) },
+                    toggleControl = { Checkbox(checked = isChecked) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ToggleChipDefaults.toggleChipColors(
-                        checkedStartBackgroundColor = Color.Transparent,
-                        checkedEndBackgroundColor = Color.Transparent,
+                        checkedStartBackgroundColor = MAP_CARD,
+                        checkedEndBackgroundColor = MAP_CARD,
+                        uncheckedStartBackgroundColor = MAP_CARD,
+                        uncheckedEndBackgroundColor = MAP_CARD,
                     ),
                 )
             }
+            Spacer(Modifier.height(4.dp))
         }
         if (availableMaps.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
@@ -285,6 +317,9 @@ private fun MapyTab(
         }
     }
 }
+
+/** Background of a map file in the list, so it does not read as a setting. */
+private val MAP_CARD = Color(0xFF262626)
 
 private fun formatSize(bytes: Long): String =
     if (bytes >= 1_000_000) "%.1f MB".format(bytes / 1_000_000.0) else "${bytes / 1000} kB"
