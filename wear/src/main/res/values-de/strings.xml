@@ -15,12 +15,8 @@
     <string name="exit_quit">Beenden</string>
     <string name="exit_back_hint">Nochmal zurück: nur zum Ziffernblatt, GPS läuft weiter.</string>
 
-    <string name="compass_auto_on">Am Cache auf Kompass: an</string>
-    <string name="compass_auto_off">Am Cache auf Kompass: aus</string>
-    <string name="compass_auto_desc">Am Cache automatisch zum Kompass</string>
     <string name="cd_map">Karte</string>
     <string name="cd_cardinals">Himmelsrichtungen</string>
-    <string name="cd_keep_screen_on">Display anlassen</string>
     <string name="cardinal_n">N</string>
     <string name="cardinal_e">O</string>
     <string name="cardinal_s">S</string>
@@ -75,7 +71,6 @@
     <string name="language_title">Sprache</string>
     <string name="language_system">System</string>
     <string name="line_route_length">Route · %1$s</string>
-    <string name="try_vibration">Vibration testen</string>
     <string name="gps_accuracy">GPS ±%1$d m</string>
     <string name="gps_old">GPS: letzter Fix vor %1$d s</string>
     <string name="gps_accuracy_unknown">GPS ± ? m</string>

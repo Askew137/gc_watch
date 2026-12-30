@@ -26,7 +26,7 @@ object UiPrefs {
     const val AMBIENT_GPS_STEP_S = 5
 
     private const val KEY_SERVICE_TIMEOUT_H = "service_timeout_hours"
-    private const val KEY_AUTO_COMPASS = "auto_compass_at_target"
+    private const val KEY_SHOW_CARDINALS = "show_cardinals"
 
     /** Choices of "stop the navigation service after ... hours without opening the app"; 0 = never. */
     val SERVICE_TIMEOUT_CHOICES_H = listOf(1, 2, 3, 4, 6, 8, 12, 0)
@@ -57,10 +57,10 @@ object UiPrefs {
         prefs(context).edit().putInt(KEY_SERVICE_TIMEOUT_H, hours).apply()
     }
 
-    /** Switch to the compass by itself when the wearer reaches the target (default on). */
-    fun autoCompassAtTarget(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO_COMPASS, true)
+    /** N/E/S/W on the compass screen; off until the wearer switches them on, then remembered. */
+    fun showCardinals(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_CARDINALS, false)
 
-    fun setAutoCompassAtTarget(context: Context, on: Boolean) {
-        prefs(context).edit().putBoolean(KEY_AUTO_COMPASS, on).apply()
+    fun setShowCardinals(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOW_CARDINALS, on).apply()
     }
 }

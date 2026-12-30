@@ -27,14 +27,15 @@ import kotlin.math.sin
 /**
  * Draws a compass needle pointing toward the target bearing relative to current azimuth.
  *
- * @param azimuthDeg      Current device heading (degrees, 0 = north).
+ * @param azimuthDeg      Current device heading (degrees, 0 = north); read while drawing, so a new heading
+ *                        only redraws the canvas.
  * @param targetBearingDeg Absolute bearing from current position to target.
  * @param showCardinals   Whether to draw N/S/E/W labels.
  * @param accentColor     Accent color used for the arrow fill.
  */
 @Composable
 fun CompassCanvas(
-    azimuthDeg: Float,
+    azimuthDeg: () -> Float,
     targetBearingDeg: Float,
     showCardinals: Boolean,
     accentColor: Color,
@@ -50,6 +51,7 @@ fun CompassCanvas(
         val cy = size.height / 2f
 
         // ── Background circle ────────────────────────────────────────────────
+        val azimuth = azimuthDeg()
         drawCircle(color = Color.Black, radius = radius, center = Offset(cx, cy))
         drawCircle(
             color = accentColor.copy(alpha = 0.15f),
@@ -63,7 +65,7 @@ fun CompassCanvas(
             val cardinals = cardinalLabels.zip(listOf(0f, 90f, 180f, 270f))
             val labelRadius = radius - 14.dp.toPx()
             cardinals.forEach { (label, angleDeg) ->
-                val rotated = (angleDeg - azimuthDeg + 360f) % 360f
+                val rotated = (angleDeg - azimuth + 360f) % 360f
                 val rad = Math.toRadians(rotated.toDouble() - 90.0)
                 val lx = cx + (labelRadius * cos(rad)).toFloat()
                 val ly = cy + (labelRadius * sin(rad)).toFloat()
@@ -84,7 +86,7 @@ fun CompassCanvas(
         }
 
         // ── Arrow pointing to target ──────────────────────────────────────────
-        val arrowAngle = targetBearingDeg - azimuthDeg
+        val arrowAngle = targetBearingDeg - azimuth
         rotate(degrees = arrowAngle, pivot = Offset(cx, cy)) {
             drawArrow(
                 cx = cx,

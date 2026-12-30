@@ -10,32 +10,28 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.LifecycleStartEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material.Icon
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.askew137.gcwatch.wear.ui.UiPrefs
 import com.askew137.gcwatch.wear.ui.components.IconButton
 import androidx.wear.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.OutlinedFlag
 import com.askew137.gcwatch.core.model.AppConfig
 import com.askew137.gcwatch.core.model.NavigationTarget
 import com.askew137.gcwatch.core.model.Units
@@ -50,8 +46,11 @@ import kotlin.math.roundToInt
  * Layout:
  * - Center: [CompassCanvas]
  * - Below canvas: distance text
- * - Left edge: GPS source toggle (top) + map mode (bottom)
- * - Right edge: cardinal toggle (top) + keep-screen-on (bottom)
+ * - Left edge: back to the map
+ * - Right edge: cardinal directions on/off (remembered)
+ *
+ * The display behaves as on the map (the system turns it off when nobody looks). While it is on, the
+ * rotation sensor runs at full rate and the GPS once a second.
  */
 @Composable
 fun CompassScreen(
@@ -63,23 +62,22 @@ fun CompassScreen(
     onNavigateToMap: () -> Unit,
 ) {
     val context = LocalContext.current
-    val azimuth by compassViewModel.azimuthDeg.collectAsStateWithLifecycle()
-    val showCardinals by compassViewModel.showCardinals.collectAsStateWithLifecycle()
-    val keepScreenOn by compassViewModel.keepScreenOn.collectAsStateWithLifecycle()
-    val view = LocalView.current
+    val azimuth = compassViewModel.azimuthDeg.collectAsStateWithLifecycle()
+    var showCardinals by remember { mutableStateOf(UiPrefs.showCardinals(context)) }
+    // Ages the "last fix" label also when no new fix arrives.
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(1000)
+            value = System.currentTimeMillis()
+        }
+    }
 
     val accentColor = remember(config.accentColor) { config.accentColor.toComposeColor() }
     val targetBearing = navigationTarget?.bearingDeg ?: 0f
 
-    // Hold the display on (full brightness, no ambient/dim) only while this screen is shown.
-    DisposableEffect(keepScreenOn) {
-        view.keepScreenOn = keepScreenOn
-        onDispose { view.keepScreenOn = false }
-    }
-
-    DisposableEffect(Unit) {
-        compassViewModel.startSensor(context)
-        onDispose { compassViewModel.stopSensor() }
+    LifecycleStartEffect(Unit) {
+        compassViewModel.startSensor(context, precise = true)
+        onStopOrDispose { compassViewModel.stopSensor(precise = true) }
     }
 
     Box(
@@ -90,7 +88,7 @@ fun CompassScreen(
     ) {
         // ── Compass canvas ───────────────────────────────────────────────────
         CompassCanvas(
-            azimuthDeg = azimuth,
+            azimuthDeg = { azimuth.value },
             targetBearingDeg = targetBearing,
             showCardinals = showCardinals,
             accentColor = accentColor,
@@ -112,7 +110,7 @@ fun CompassScreen(
 
         // ── GPS accuracy / age of the fix, small, under the distance ─────────────────────────────
         location?.let { loc ->
-            val ageS = ((System.currentTimeMillis() - loc.timeMs) / 1000).toInt()
+            val ageS = ((now - loc.timeMs) / 1000).toInt().coerceAtLeast(0)
             Text(
                 text = when {
                     ageS > 15 -> stringResource(R.string.gps_old, ageS)
@@ -125,49 +123,7 @@ fun CompassScreen(
             )
         }
 
-        // ── Left edge: switch to the compass by itself when I reach the cache (on/off) ──────────
-        var autoCompass by remember { mutableStateOf(UiPrefs.autoCompassAtTarget(context)) }
-        var hint by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(hint) {
-            if (hint != null) {
-                kotlinx.coroutines.delay(1800)
-                hint = null
-            }
-        }
-        IconButton(
-            onClick = {
-                autoCompass = !autoCompass
-                UiPrefs.setAutoCompassAtTarget(context, autoCompass)
-                hint = context.getString(if (autoCompass) R.string.compass_auto_on else R.string.compass_auto_off)
-            },
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 4.dp)
-                .offset(y = (-22).dp)
-                .size(32.dp)
-                .background(Color.Black.copy(alpha = 0.55f), CircleShape),
-        ) {
-            Icon(
-                if (autoCompass) Icons.Rounded.Flag else Icons.Rounded.OutlinedFlag,
-                contentDescription = stringResource(R.string.compass_auto_desc), modifier = Modifier.size(20.dp),
-                tint = if (autoCompass) accentColor else Color.Gray,
-            )
-        }
-        hint?.let {
-            Text(
-                text = it,
-                fontSize = 11.sp,
-                color = Color.White,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 40.dp)
-                    .background(Color.Black.copy(alpha = 0.75f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
-
-        // ── Left edge: Navigate to map ────────────────────────────────────────
+        // ── Left edge: back to the map (same spot as the compass button on the map) ──────────────
         IconButton(
             onClick = onNavigateToMap,
             modifier = Modifier
@@ -180,26 +136,12 @@ fun CompassScreen(
             Icon(Icons.Rounded.Map, contentDescription = stringResource(R.string.cd_map), modifier = Modifier.size(20.dp), tint = accentColor)
         }
 
-        // ── Right edge: cardinal toggle ───────────────────────────────────────
+        // ── Right edge: cardinal directions ───────────────────────────────────
         IconButton(
-            onClick = { compassViewModel.toggleCardinals() },
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 4.dp)
-                .offset(y = (-22).dp)
-                .size(32.dp)
-                .background(Color.Black.copy(alpha = 0.55f), CircleShape),
-        ) {
-            Icon(
-                Icons.Rounded.Abc,
-                contentDescription = stringResource(R.string.cd_cardinals), modifier = Modifier.size(20.dp),
-                tint = if (showCardinals) accentColor else Color.Gray,
-            )
-        }
-
-        // ── Right edge: wakelock toggle ───────────────────────────────────────
-        IconButton(
-            onClick = { compassViewModel.toggleKeepScreenOn() },
+            onClick = {
+                showCardinals = !showCardinals
+                UiPrefs.setShowCardinals(context, showCardinals)
+            },
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 4.dp)
@@ -208,9 +150,9 @@ fun CompassScreen(
                 .background(Color.Black.copy(alpha = 0.55f), CircleShape),
         ) {
             Icon(
-                if (keepScreenOn) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                contentDescription = stringResource(R.string.cd_keep_screen_on), modifier = Modifier.size(20.dp),
-                tint = if (keepScreenOn) accentColor else Color.Gray,
+                Icons.Rounded.Abc,
+                contentDescription = stringResource(R.string.cd_cardinals), modifier = Modifier.size(20.dp),
+                tint = if (showCardinals) accentColor else Color.Gray,
             )
         }
     }

@@ -76,18 +76,6 @@ fun WearApp(
     GcWatchTheme(config = config) {
         val navController = rememberSwipeDismissableNavController()
 
-        // The wearer reached the cache and "switch to the compass" is on: show the compass (also when the
-        // arrival happened while the screen was off - the request waits until the app is shown).
-        val context0 = LocalContext.current
-        val arrivalMonitor = (context0.applicationContext as WearApplication).arrivalMonitor
-        val compassRequested by arrivalMonitor.pendingCompass.collectAsStateWithLifecycle()
-        LaunchedEffect(compassRequested) {
-            if (compassRequested) {
-                if (navController.currentDestination?.route != DEST_COMPASS) navController.navigate(DEST_COMPASS)
-                arrivalMonitor.consumeCompass()
-            }
-        }
-
         if (isAmbient) {
             // Dimmed, minimal screen; the map is not drawn at all while ambient.
             AmbientScreen(target = navigationTarget, units = config.units)

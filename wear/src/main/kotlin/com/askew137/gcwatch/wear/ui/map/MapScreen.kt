@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.Text
@@ -102,9 +103,10 @@ fun MapScreen(
     // (in ambient mode the whole map is gone, so nothing is registered).
     val azimuth by compassViewModel.azimuthDeg.collectAsStateWithLifecycle()
     val hasHeading by compassViewModel.hasHeading.collectAsStateWithLifecycle()
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    // Also stopped when the screen goes off: a composable stays alive then, its sensor must not.
+    LifecycleStartEffect(Unit) {
         compassViewModel.startSensor(context)
-        onDispose { compassViewModel.stopSensor() }
+        onStopOrDispose { compassViewModel.stopSensor() }
     }
     var reaction by remember { mutableStateOf(UiPrefs.reaction(context)) }
     var ambientGpsSeconds by remember { mutableStateOf(UiPrefs.ambientGpsSeconds(context)) }
