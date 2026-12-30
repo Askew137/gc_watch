@@ -175,10 +175,10 @@ class CompassViewModel : ViewModel() {
         unregister()
     }
 
-    private companion object {
+    companion object {
         /** 100 samples a second: above what the display can draw, below Android's 200 Hz permission limit. */
-        const val PRECISE_PERIOD_US = 10_000
+        internal const val PRECISE_PERIOD_US = 10_000
         /** Only takes the jitter off (time constant about 40 ms at that rate). */
-        const val PRECISE_SMOOTHING = 0.25f
+        private const val PRECISE_SMOOTHING = 0.25f
     }
 }

@@ -366,6 +366,23 @@ private fun OstatniTab(
         }
         Spacer(Modifier.height(6.dp))
         Spacer(Modifier.height(8.dp))
+        // Compass mode: full rate also with the display off (battery).
+        val compassContext = androidx.compose.ui.platform.LocalContext.current
+        var forceCompass by remember {
+            mutableStateOf(com.askew137.gcwatch.wear.ui.UiPrefs.forceCompassAccuracy(compassContext))
+        }
+        ToggleChip(
+            checked = forceCompass,
+            onCheckedChange = {
+                forceCompass = it
+                com.askew137.gcwatch.wear.ui.UiPrefs.setForceCompassAccuracy(compassContext, it)
+            },
+            label = { Text(stringResource(R.string.force_compass_label), fontSize = 11.sp, maxLines = 3) },
+            secondaryLabel = { Text(stringResource(R.string.force_compass_note), fontSize = 9.sp, color = Color.Gray, maxLines = 2) },
+            toggleControl = { Switch(checked = forceCompass) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
         // Cone reaction: three positions (fast / normal / frugal), shown from slow to fast.
         val reactions = com.askew137.gcwatch.wear.ui.HeadingReaction.entries.reversed() // ECO, NORMAL, FAST
         Text(stringResource(R.string.reaction_label, stringResource(reaction.labelRes)), fontSize = 11.sp, color = Color.White)

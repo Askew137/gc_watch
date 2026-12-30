@@ -27,6 +27,7 @@ object UiPrefs {
 
     private const val KEY_SERVICE_TIMEOUT_H = "service_timeout_hours"
     private const val KEY_SHOW_CARDINALS = "show_cardinals"
+    private const val KEY_FORCE_COMPASS = "force_compass_accuracy"
 
     /** Choices of "stop the navigation service after ... hours without opening the app"; 0 = never. */
     val SERVICE_TIMEOUT_CHOICES_H = listOf(1, 2, 3, 4, 6, 8, 12, 0)
@@ -62,5 +63,12 @@ object UiPrefs {
 
     fun setShowCardinals(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHOW_CARDINALS, on).apply()
+    }
+
+    /** Compass mode at full rate also with the display off (see CompassFullRate); off by default. */
+    fun forceCompassAccuracy(context: Context): Boolean = prefs(context).getBoolean(KEY_FORCE_COMPASS, false)
+
+    fun setForceCompassAccuracy(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_FORCE_COMPASS, on).apply()
     }
 }

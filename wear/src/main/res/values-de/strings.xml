@@ -74,4 +74,6 @@
     <string name="gps_accuracy">GPS ±%1$d m</string>
     <string name="gps_old">GPS: letzter Fix vor %1$d s</string>
     <string name="gps_accuracy_unknown">GPS ± ? m</string>
+    <string name="force_compass_label">Maximale Genauigkeit im Kompass erzwingen</string>
+    <string name="force_compass_note">auch bei dunklem Display; mehr Akku</string>
 </resources>

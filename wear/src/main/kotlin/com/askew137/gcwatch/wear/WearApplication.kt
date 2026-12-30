@@ -27,6 +27,11 @@ class WearApplication : Application() {
         com.askew137.gcwatch.wear.gnss.GnssRepository(this)
     }
 
+    /** The optional "keep the compass at full rate with the display off". */
+    val compassFullRate: com.askew137.gcwatch.wear.navigation.CompassFullRate by lazy {
+        com.askew137.gcwatch.wear.navigation.CompassFullRate(this)
+    }
+
     /** A newer watch APK that the phone sent; the UI offers to install it. */
     val pendingUpdate = MutableStateFlow<File?>(null)
 

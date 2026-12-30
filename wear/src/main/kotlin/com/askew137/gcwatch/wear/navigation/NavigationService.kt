@@ -46,6 +46,7 @@ class NavigationService : Service() {
         }
         startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         gnss.setActive("service", true)
+        (applicationContext as WearApplication).compassFullRate.setServiceRunning(true)
         Timber.i("NavigationService: running in the foreground")
         // Not sticky: if the system kills the process, do not silently restart a GPS nobody asked for.
         return START_NOT_STICKY
@@ -53,6 +54,7 @@ class NavigationService : Service() {
 
     override fun onDestroy() {
         cancelTimeout(this)
+        (applicationContext as WearApplication).compassFullRate.setServiceRunning(false)
         gnss.setActive("service", false)
         Timber.i("NavigationService: destroyed")
         super.onDestroy()

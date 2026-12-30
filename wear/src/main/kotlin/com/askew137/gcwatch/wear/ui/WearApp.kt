@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.currentBackStackEntryAsState
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.askew137.gcwatch.core.model.AppConfig
 import com.askew137.gcwatch.core.model.NavigationTarget
@@ -75,6 +76,13 @@ fun WearApp(
 
     GcWatchTheme(config = config) {
         val navController = rememberSwipeDismissableNavController()
+
+        // Which screen is open, for "force maximum accuracy in compass mode" (it outlives the display).
+        val app = LocalContext.current.applicationContext as WearApplication
+        val openRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+        LaunchedEffect(openRoute) {
+            if (openRoute != null) app.compassFullRate.setCompassOpen(openRoute == DEST_COMPASS)
+        }
 
         if (isAmbient) {
             // Dimmed, minimal screen; the map is not drawn at all while ambient.

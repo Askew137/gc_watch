@@ -48,6 +48,9 @@ class GnssRepository(private val context: Context) {
     /** False while the screen is off / the app is in the background: nobody looks at the map. */
     private var uiVisible = true
 
+    /** "Force maximum accuracy in compass mode": one fix a second also while dimmed / screen off. */
+    private var fullRate = false
+
     private val owners = mutableSetOf<String>()
     private val running get() = owners.isNotEmpty()
 
@@ -79,6 +82,13 @@ class GnssRepository(private val context: Context) {
         if (uiVisible == value) return
         uiVisible = value
         refreshInterval()
+    }
+
+    /** See [com.askew137.gcwatch.wear.navigation.CompassFullRate]. */
+    fun setFullRate(value: Boolean) {
+        if (fullRate == value) return
+        fullRate = value
+        if (ambient || !uiVisible) refreshInterval() // with the screen on the interval is already 1 s
     }
 
     /** The location permission was granted (or revoked) after the repository started. */
@@ -124,7 +134,7 @@ class GnssRepository(private val context: Context) {
         }
 
         // Fix interval of the watch GPS: every second normally, every few seconds while dimmed / screen off.
-        val lowPower = ambient || !uiVisible
+        val lowPower = !fullRate && (ambient || !uiVisible)
         val slowS = com.askew137.gcwatch.wear.ui.UiPrefs.ambientGpsSeconds(context)
         val intervalMs = if (lowPower) slowS * 1_000L else 1_000L
         activeJob = scope.launch {

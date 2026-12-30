@@ -123,6 +123,7 @@ class WearMainActivity : ComponentActivity() {
         NavigationService.cancelTimeout(this)
         gnssRepository.setUiVisible(true)
         gnssRepository.setActive("ui", true)
+        (application as WearApplication).compassFullRate.setUiVisible(true)
         startNavigationServiceIfAllowed()
     }
 
@@ -131,6 +132,7 @@ class WearMainActivity : ComponentActivity() {
         // Screen off or another app on top: the GPS keeps running only if the service holds it.
         gnssRepository.setUiVisible(false)
         gnssRepository.setActive("ui", false)
+        (application as WearApplication).compassFullRate.setUiVisible(false)
         if (!isFinishing) NavigationService.startTimeout(this)
     }
 
@@ -138,7 +140,10 @@ class WearMainActivity : ComponentActivity() {
         super.onDestroy()
         // Closed on purpose (swipe away, "Ukončit"): stop the service too. A destroy by the system
         // while in the background (isFinishing == false) leaves it running.
-        if (isFinishing) NavigationService.stop(this)
+        if (isFinishing) {
+            (application as WearApplication).compassFullRate.setCompassOpen(false)
+            NavigationService.stop(this)
+        }
         mapEngine.destroy()
         Timber.d("WearMainActivity: onDestroy")
     }
