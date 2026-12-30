@@ -183,4 +183,11 @@
     <string name="share_reading">Zjišťuji polohu…</string>
     <string name="share_no_network">GC Watch: bez internetu nejde odkaz otevřít</string>
     <string name="share_no_coords">GC Watch: ve sdílených datech nejsou souřadnice</string>
+    <string name="action_update">Aktualizovat</string>
+    <string name="maps_tile_queued">Čeká ve frontě</string>
+    <string name="maps_tile_data_date">Data z %1$s</string>
+    <string name="maps_tile_newer">Na serveru jsou novější data (%1$s)</string>
+    <string name="maps_metered_title">Stáhnout přes mobilní data?</string>
+    <string name="maps_metered_text">Telefon je na mobilních datech nebo jiném měřeném připojení. Stáhne se: %1$s%2$s.</string>
+    <string name="seg_err_metered">Wi-Fi už není k dispozici. Pro stažení přes mobilní data klepněte znovu na Stáhnout.</string>
 </resources>

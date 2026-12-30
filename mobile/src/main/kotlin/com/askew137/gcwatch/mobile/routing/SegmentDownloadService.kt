@@ -20,8 +20,9 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Downloads one routing data tile (`E10_N50.rd5`, ~100 MB) from brouter.de as a foreground
- * service, writing to `<name>.rd5.part` and renaming when complete.
+ * Downloads routing data tiles (`E10_N50.rd5`, ~100 MB each) from brouter.de one after another as a
+ * foreground service, so the queue goes on with the app closed. Each is written to `<name>.rd5.part`
+ * and renamed when complete, which also replaces an older version.
  */
 class SegmentDownloadService : Service() {
 
@@ -33,23 +34,55 @@ class SegmentDownloadService : Service() {
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
     }
 
+    private val lock = Any()
+    private val queue = DownloadQueue()
+    private var running = false
+    private var lastStartId = 0
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val tile = intent?.getStringExtra(EXTRA_TILE)
-        if (tile == null || !SegmentRepository.isValidTile(tile) || SegmentRepository.download.value != null) {
-            stopSelf(startId)
-            return START_NOT_STICKY
+        val tiles = intent?.getStringArrayExtra(EXTRA_TILES).orEmpty().filter(SegmentRepository::isValidTile)
+        val allowMetered = intent?.getBooleanExtra(EXTRA_ALLOW_METERED, false) == true
+        synchronized(lock) {
+            lastStartId = startId
+            // Every startForegroundService() must be answered, also while already downloading.
+            startForeground(NOTIF_ID, notification(queue.current ?: tiles.firstOrNull().orEmpty(), -1))
+            if (!running) SegmentRepository.setDownloadError(null)
+            tiles.forEach { queue.add(it, allowMetered) }
+            SegmentRepository.setQueued(queue.waiting)
+            if (!running) {
+                running = true
+                scope.launch { drain() }
+            }
         }
-        SegmentRepository.setDownloadError(null)
-        SegmentRepository.setDownload(SegmentRepository.DownloadState(tile, 0, -1))
-        startForeground(NOTIF_ID, notification(tile, -1))
-        scope.launch { download(tile, startId) }
         return START_NOT_STICKY
     }
 
-    private fun download(tile: String, startId: Int) {
+    private fun drain() {
+        while (true) {
+            val item = synchronized(lock) {
+                val next = queue.next()
+                SegmentRepository.setQueued(queue.waiting)
+                SegmentRepository.setDownload(next?.let { SegmentRepository.DownloadState(it.tile, 0, -1) })
+                if (next == null) {
+                    running = false
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(lastStartId)
+                }
+                next
+            } ?: return
+            notify(notification(item.tile, -1))
+            if (!download(item)) synchronized(lock) { queue.clear() }
+        }
+    }
+
+    /** True when the tile is stored. */
+    private fun download(item: DownloadQueue.Item): Boolean {
+        val tile = item.tile
         val target = SegmentRepository.file(this, tile)
         val part = File(target.parentFile, "${target.name}.part")
-        try {
+        return try {
+            // Wi-Fi may have gone while the tile was waiting.
+            if (!item.allowMetered && isMeteredConnection(this)) error(getString(R.string.seg_err_metered))
             val client = OkHttpClient.Builder()
                 .readTimeout(60, TimeUnit.SECONDS)
                 .build()
@@ -88,17 +121,17 @@ class SegmentDownloadService : Service() {
                 if (total > 0 && written != total) error(getString(R.string.seg_err_incomplete, written, total))
                 if (target.exists()) target.delete()
                 if (!part.renameTo(target)) error(getString(R.string.seg_err_store))
+                // The file's time stands for the age of the data, see SegmentRepository.isOutdated.
+                response.headers.getDate("Last-Modified")?.let { target.setLastModified(it.time) }
                 Timber.i("Routing data %s downloaded (%d bytes)", tile, written)
             }
+            SegmentRepository.clearMissingIfInstalled(this)
+            true
         } catch (e: Exception) {
             Timber.e(e, "Download of %s failed", tile)
             part.delete()
             SegmentRepository.setDownloadError("$tile: ${e.message ?: e.javaClass.simpleName}")
-        } finally {
-            SegmentRepository.setDownload(null)
-            SegmentRepository.clearMissingIfInstalled(this)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf(startId)
+            false
         }
     }
 
@@ -118,6 +151,7 @@ class SegmentDownloadService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
+        SegmentRepository.setQueued(emptyList())
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -125,12 +159,16 @@ class SegmentDownloadService : Service() {
     companion object {
         private const val CHANNEL_ID = "segment_download"
         private const val NOTIF_ID = 1002
-        private const val EXTRA_TILE = "tile"
+        private const val EXTRA_TILES = "tiles"
+        private const val EXTRA_ALLOW_METERED = "allow_metered"
         private const val FREE_SPACE_MARGIN = 100L * 1024 * 1024
 
-        fun start(context: Context, tile: String) {
+        /** Adds [tiles] to the queue, starting the service if needed. */
+        fun start(context: Context, tiles: List<String>, allowMetered: Boolean) {
             context.startForegroundService(
-                Intent(context, SegmentDownloadService::class.java).putExtra(EXTRA_TILE, tile)
+                Intent(context, SegmentDownloadService::class.java)
+                    .putExtra(EXTRA_TILES, tiles.toTypedArray())
+                    .putExtra(EXTRA_ALLOW_METERED, allowMetered)
             )
         }
     }

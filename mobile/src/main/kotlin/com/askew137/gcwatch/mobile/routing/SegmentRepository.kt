@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
@@ -29,6 +30,10 @@ object SegmentRepository {
     /** Non-null while a tile is being downloaded. */
     val download: StateFlow<DownloadState?> = _download.asStateFlow()
 
+    private val _queued = MutableStateFlow<List<String>>(emptyList())
+    /** Tiles waiting after the one being downloaded. */
+    val queued: StateFlow<List<String>> = _queued.asStateFlow()
+
     private val _downloadError = MutableStateFlow<String?>(null)
     val downloadError: StateFlow<String?> = _downloadError.asStateFlow()
 
@@ -53,6 +58,17 @@ object SegmentRepository {
 
     private val _remoteSizes = MutableStateFlow<Map<String, Long>>(emptyMap())
     val remoteSizes: StateFlow<Map<String, Long>> = _remoteSizes.asStateFlow()
+
+    private val _remoteDates = MutableStateFlow<Map<String, Long>>(emptyMap())
+    /** When the server built its current version of a tile (epoch ms). */
+    val remoteDates: StateFlow<Map<String, Long>> = _remoteDates.asStateFlow()
+
+    /** The server rebuilds tiles about weekly; offer ~100 MB again only after this much newer data. */
+    private const val UPDATE_AFTER_MS = 30L * 24 * 60 * 60 * 1000
+
+    /** [localMillis] is the file's modification time: the server's build date (older installs: download date). */
+    fun isOutdated(localMillis: Long, remoteMillis: Long?) =
+        remoteMillis != null && remoteMillis - localMillis > UPDATE_AFTER_MS
 
     private val _unavailable = MutableStateFlow<Set<String>>(emptySet())
     /** Tiles the server answered 404 for: BRouter has no data there (sea, or not covered). */
@@ -91,25 +107,30 @@ object SegmentRepository {
         _download.value = state
     }
 
+    internal fun setQueued(tiles: List<String>) {
+        _queued.value = tiles
+    }
+
     internal fun setDownloadError(message: String?) {
         _downloadError.value = message
     }
 
-    /** HEAD requests for the sizes shown next to the download buttons. Blocking. */
+    /** HEAD requests for the sizes and build dates shown next to the tiles. Blocking. */
     fun fetchRemoteSizes(tiles: Collection<String>) {
         val client = OkHttpClient()
-        val sizes = _remoteSizes.value.toMutableMap()
         for (tile in tiles) {
-            if (!isValidTile(tile) || tile in sizes) continue
+            if (!isValidTile(tile) || tile in _remoteSizes.value) continue
             try {
                 client.newCall(Request.Builder().url(url(tile)).head().build()).execute().use { r ->
-                    if (r.code == 404) _unavailable.value = _unavailable.value + tile
-                    r.header("Content-Length")?.toLongOrNull()?.let { sizes[tile] = it }
+                    if (r.code == 404) _unavailable.update { it + tile }
+                    if (!r.isSuccessful) return@use
+                    // update {}: several screens ask at once, none may overwrite another's answer.
+                    r.headers.getDate("Last-Modified")?.let { date -> _remoteDates.update { it + (tile to date.time) } }
+                    r.header("Content-Length")?.toLongOrNull()?.let { size -> _remoteSizes.update { it + (tile to size) } }
                 }
             } catch (e: Exception) {
                 Timber.w(e, "Could not get size of %s", tile)
             }
         }
-        _remoteSizes.value = sizes
     }
 }

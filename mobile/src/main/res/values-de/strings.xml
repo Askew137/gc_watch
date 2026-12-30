@@ -181,4 +181,11 @@
     <string name="share_reading">Position wird gelesen…</string>
     <string name="share_no_network">GC Watch: kein Internet, der Link lässt sich nicht öffnen</string>
     <string name="share_no_coords">GC Watch: keine Koordinaten im Geteilten</string>
+    <string name="action_update">Aktualisieren</string>
+    <string name="maps_tile_queued">Wartet in der Warteschlange</string>
+    <string name="maps_tile_data_date">Daten vom %1$s</string>
+    <string name="maps_tile_newer">Neuere Daten auf dem Server (%1$s)</string>
+    <string name="maps_metered_title">Über mobile Daten herunterladen?</string>
+    <string name="maps_metered_text">Das Telefon nutzt mobile Daten oder eine andere getaktete Verbindung. Heruntergeladen wird: %1$s%2$s.</string>
+    <string name="seg_err_metered">Kein WLAN mehr. Tippe erneut auf Herunterladen, um mobile Daten zu verwenden.</string>
 </resources>

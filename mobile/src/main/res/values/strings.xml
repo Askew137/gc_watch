@@ -186,4 +186,11 @@
     <string name="share_reading">Reading the location…</string>
     <string name="share_no_network">GC Watch: no internet, the link could not be opened</string>
     <string name="share_no_coords">GC Watch: no coordinates in what was shared</string>
+    <string name="action_update">Update</string>
+    <string name="maps_tile_queued">Waiting in the queue</string>
+    <string name="maps_tile_data_date">Data from %1$s</string>
+    <string name="maps_tile_newer">Newer data on the server (%1$s)</string>
+    <string name="maps_metered_title">Download over mobile data?</string>
+    <string name="maps_metered_text">The phone is on mobile data or another metered connection. To be downloaded: %1$s%2$s.</string>
+    <string name="seg_err_metered">No Wi-Fi any more. Tap Download again to use mobile data.</string>
 </resources>

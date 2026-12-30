@@ -46,6 +46,8 @@ Aplikace na telefonu obsahuje průvodce. Potřebuješ soubor s mapou (a pro tras
 | `*.map` (Mapsforge) | Offline mapa na hodinkách | [OpenAndroMaps.org](https://www.openandromaps.org) nebo [BBBike.org](https://extract.bbbike.org) |
 | `*.rd5` (BRouter) | Navigační data pro trasy, jen v telefonu (po dlaždicích 5°×5°, ~100 MB) | stáhne aplikace sama z [brouter.de](https://brouter.de/brouter/segments4/) |
 
+Dlaždice se stahují ve frontě na pozadí (i se zavřenou aplikací), na mobilních datech se aplikace nejdřív zeptá a u dlaždic starších o víc než 30 dní oproti serveru nabídne aktualizaci.
+
 ## Struktura projektu
 
 ```

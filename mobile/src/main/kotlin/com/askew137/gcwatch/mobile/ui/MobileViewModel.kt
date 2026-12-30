@@ -14,6 +14,7 @@ import com.askew137.gcwatch.mobile.maps.MapFileRepository
 import com.askew137.gcwatch.mobile.maps.MapTransferService
 import com.askew137.gcwatch.mobile.routing.SegmentDownloadService
 import com.askew137.gcwatch.mobile.routing.SegmentRepository
+import com.askew137.gcwatch.mobile.routing.isMeteredConnection
 import com.askew137.gcwatch.core.communication.ApkInstaller
 import com.askew137.gcwatch.mobile.update.AppUpdater
 import com.askew137.gcwatch.mobile.update.UpdateChecker
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import timber.log.Timber
@@ -74,6 +74,12 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
     val segmentUnavailable = SegmentRepository.unavailable
     val missingSegment = SegmentRepository.missingTile
     val segmentRemoteSizes = SegmentRepository.remoteSizes
+    val segmentRemoteDates = SegmentRepository.remoteDates
+    val segmentsQueued = SegmentRepository.queued
+
+    private val _meteredDownload = MutableStateFlow<List<String>?>(null)
+    /** Non-null while the user has to confirm downloading these tiles over mobile data. */
+    val meteredDownload: StateFlow<List<String>?> = _meteredDownload.asStateFlow()
 
     // ── Update check ──────────────────────────────────────────────────────────
 
@@ -142,35 +148,28 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
         _installedSegments.value = SegmentRepository.installedFiles(app)
     }
 
-    fun downloadSegment(tile: String) = SegmentDownloadService.start(app, tile)
+    fun downloadSegment(tile: String) = downloadSegments(listOf(tile))
+
+    /** Queues the tiles (also as an update of installed ones); asks first on a metered connection. */
+    fun downloadSegments(tiles: List<String>) {
+        if (tiles.isEmpty()) return
+        if (isMeteredConnection(app)) _meteredDownload.value = tiles
+        else SegmentDownloadService.start(app, tiles, allowMetered = false)
+    }
+
+    fun confirmMeteredDownload() {
+        val tiles = _meteredDownload.value ?: return
+        _meteredDownload.value = null
+        SegmentDownloadService.start(app, tiles, allowMetered = true)
+    }
+
+    fun cancelMeteredDownload() {
+        _meteredDownload.value = null
+    }
 
     fun deleteSegment(tile: String) {
         SegmentRepository.delete(app, tile)
         refreshSegments()
-    }
-
-    private val _tilesQueued = MutableStateFlow(0)
-    /** Tiles still waiting after the one being downloaded (the "download routing for this map" button queues several). */
-    val tilesQueued: StateFlow<Int> = _tilesQueued.asStateFlow()
-    private var tileQueue: kotlinx.coroutines.Job? = null
-
-    /** Downloads the tiles one after another (the download service handles one at a time); stops at the first failure. */
-    fun downloadSegments(tiles: List<String>) {
-        tileQueue?.cancel()
-        tileQueue = viewModelScope.launch {
-            val todo = tiles.filter { !SegmentRepository.isInstalled(app, it) }
-            todo.forEachIndexed { i, tile ->
-                _tilesQueued.value = todo.size - i - 1
-                SegmentRepository.download.first { it == null }
-                downloadSegment(tile)
-                // The service reports the start asynchronously; then wait for its end.
-                kotlinx.coroutines.withTimeoutOrNull(30_000) { SegmentRepository.download.first { it != null } }
-                SegmentRepository.download.first { it == null }
-                refreshSegments()
-                if (!SegmentRepository.isInstalled(app, tile)) { _tilesQueued.value = 0; return@launch }
-            }
-            _tilesQueued.value = 0
-        }
     }
 
     /** Also fetches the size of a tile the engine asked for that is not in the known list. */

@@ -71,7 +71,8 @@ fun MapsScreen(
     val sending = transfer is MapTransferState.Working
     val installedSegs by viewModel.installedSegments.collectAsState()
     val segDownload by viewModel.segmentDownload.collectAsState()
-    val queued by viewModel.tilesQueued.collectAsState()
+    val queued by viewModel.segmentsQueued.collectAsState()
+    val meteredTiles by viewModel.meteredDownload.collectAsState()
     val remoteSizes by viewModel.segmentRemoteSizes.collectAsState()
     val unavailableTiles by viewModel.segmentUnavailable.collectAsState()
     val dlError by viewModel.segmentDownloadError.collectAsState()
@@ -95,6 +96,23 @@ fun MapsScreen(
                 TextButton(onClick = { viewModel.deleteMapFile(file); fileToDelete = null }) { Text(stringResource(R.string.action_remove)) }
             },
             dismissButton = { TextButton(onClick = { fileToDelete = null }) { Text(stringResource(R.string.action_keep)) } },
+        )
+    }
+
+    meteredTiles?.let { tiles ->
+        LaunchedEffect(tiles) { tiles.forEach { viewModel.fetchSegmentSize(it) } }
+        val total = tiles.mapNotNull { remoteSizes[it] }.sum()
+        val size = if (tiles.all { it in remoteSizes }) " (${formatFileSize(total)})" else ""
+        AlertDialog(
+            onDismissRequest = { viewModel.cancelMeteredDownload() },
+            title = { Text(stringResource(R.string.maps_metered_title)) },
+            text = { Text(stringResource(R.string.maps_metered_text, tiles.joinToString(", "), size)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmMeteredDownload() }) { Text(stringResource(R.string.action_download)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.cancelMeteredDownload() }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 
@@ -301,7 +319,7 @@ private fun RoutingForMap(
     unavailable: Set<String>,
     error: String?,
     downloading: String?,
-    queued: Int,
+    queued: List<String>,
     onNeedSizes: (List<String>) -> Unit,
     onDownload: (List<String>) -> Unit,
 ) {
@@ -324,7 +342,7 @@ private fun RoutingForMap(
     }
     val total = missing.mapNotNull { sizes[it] }.sum()
     val allKnown = missing.all { it in sizes }
-    val busy = downloading != null || queued > 0
+    val waiting = missing.count { it in queued }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             LocalContext.current.resources.getQuantityString(
@@ -334,14 +352,16 @@ private fun RoutingForMap(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (busy && downloading in missing) {
+        if (downloading != null && downloading in missing) {
             Text(
-                if (queued > 0) stringResource(R.string.maps_downloading_tile_queued, downloading!!, queued)
-                else stringResource(R.string.maps_downloading_tile, downloading!!),
+                if (waiting > 0) stringResource(R.string.maps_downloading_tile_queued, downloading, waiting)
+                else stringResource(R.string.maps_downloading_tile, downloading),
                 style = MaterialTheme.typography.bodySmall,
             )
+        } else if (waiting == missing.size) {
+            Text(stringResource(R.string.maps_tile_queued), style = MaterialTheme.typography.bodySmall)
         } else {
-            OutlinedButton(onClick = { onDownload(missing) }, enabled = !busy) {
+            OutlinedButton(onClick = { onDownload(missing) }) {
                 Text(
                     if (allKnown && total > 0) stringResource(R.string.maps_download_routing_size, formatFileSize(total))
                     else stringResource(R.string.maps_download_routing),
@@ -394,6 +414,8 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
     val downloadError by viewModel.segmentDownloadError.collectAsState()
     val missing by viewModel.missingSegment.collectAsState()
     val sizes by viewModel.segmentRemoteSizes.collectAsState()
+    val dates by viewModel.segmentRemoteDates.collectAsState()
+    val queued by viewModel.segmentsQueued.collectAsState()
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     SectionHeader(stringResource(R.string.maps_nav_header))
@@ -404,6 +426,8 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
     )
 
     val installedNames = installed.map { it.name.removeSuffix(".rd5") }.toSet()
+    // The server's build dates tell which installed tiles can be updated.
+    LaunchedEffect(installedNames) { installedNames.forEach { viewModel.fetchSegmentSize(it) } }
     val missingTile = missing
     if (missingTile != null && missingTile !in installedNames) {
         LaunchedEffect(missingTile) { viewModel.fetchSegmentSize(missingTile) }
@@ -418,7 +442,10 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = { viewModel.downloadSegment(missingTile) }, enabled = download == null) {
+                Button(
+                    onClick = { viewModel.downloadSegment(missingTile) },
+                    enabled = download?.tile != missingTile && missingTile !in queued,
+                ) {
                     Text(
                         sizes[missingTile]?.let { stringResource(R.string.maps_download_tile_size, missingTile, formatFileSize(it)) }
                             ?: stringResource(R.string.maps_download_tile, missingTile),
@@ -436,6 +463,8 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
     rows.forEach { tile ->
         val file = installed.firstOrNull { it.name == "${tile.name}.rd5" }
         val active = download?.takeIf { it.tile == tile.name }
+        val waiting = tile.name in queued
+        val outdated = file != null && SegmentRepository.isOutdated(file.lastModified(), dates[tile.name])
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             modifier = Modifier.fillMaxWidth(),
@@ -464,6 +493,7 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
                             active != null && active.total > 0 ->
                                 stringResource(R.string.maps_tile_downloading_pct, (active.bytes * 100 / active.total).toInt(), formatFileSize(active.total))
                             active != null -> stringResource(R.string.maps_tile_downloading)
+                            waiting -> stringResource(R.string.maps_tile_queued)
                             file != null -> stringResource(R.string.maps_tile_installed, formatFileSize(file.length()))
                             else -> sizes[tile.name]?.let { stringResource(R.string.maps_tile_not_installed_size, formatFileSize(it)) }
                                 ?: stringResource(R.string.maps_tile_not_installed)
@@ -471,6 +501,20 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (file != null && active == null) {
+                        Text(
+                            stringResource(R.string.maps_tile_data_date, formatDate(file.lastModified())),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (outdated && active == null && !waiting) {
+                        Text(
+                            stringResource(R.string.maps_tile_newer, formatDate(dates.getValue(tile.name))),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     if (active != null && active.total > 0) {
                         LinearProgressIndicator(
                             progress = { active.bytes.toFloat() / active.total },
@@ -480,9 +524,14 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
                     }
                 }
                 when {
-                    active != null -> Unit
-                    file != null -> OutlinedButton(onClick = { viewModel.deleteSegment(tile.name) }) { Text(stringResource(R.string.action_delete)) }
-                    else -> Button(onClick = { viewModel.downloadSegment(tile.name) }, enabled = download == null) {
+                    active != null || waiting -> Unit
+                    file != null -> Column(horizontalAlignment = Alignment.End) {
+                        if (outdated) {
+                            Button(onClick = { viewModel.downloadSegment(tile.name) }) { Text(stringResource(R.string.action_update)) }
+                        }
+                        OutlinedButton(onClick = { viewModel.deleteSegment(tile.name) }) { Text(stringResource(R.string.action_delete)) }
+                    }
+                    else -> Button(onClick = { viewModel.downloadSegment(tile.name) }) {
                         Text(stringResource(R.string.action_download))
                     }
                 }
@@ -491,7 +540,7 @@ private fun RoutingDataSection(viewModel: MobileViewModel) {
     }
 
     // Any other area of the world: BRouter provides the whole planet as 5x5 degree tiles.
-    OtherAreaCard(viewModel, installedNames, download != null)
+    OtherAreaCard(viewModel, installedNames, download?.tile, queued)
 
     downloadError?.let {
         Text(
@@ -588,6 +637,9 @@ private fun TransferCard(
     }
 }
 
+private fun formatDate(millis: Long): String =
+    java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(millis))
+
 private fun formatDuration(seconds: Long): String = when {
     seconds < 60 -> "$seconds s"
     seconds < 3600 -> "${seconds / 60} min ${seconds % 60} s"
@@ -597,7 +649,7 @@ private fun formatDuration(seconds: Long): String = when {
 
 /** Download the routing tile for any place: type coordinates ("48.2, 16.4") or a tile name ("E15_N45"). */
 @Composable
-private fun OtherAreaCard(viewModel: MobileViewModel, installedNames: Set<String>, busy: Boolean) {
+private fun OtherAreaCard(viewModel: MobileViewModel, installedNames: Set<String>, downloading: String?, queued: List<String>) {
     var input by remember { mutableStateOf("") }
     val sizes by viewModel.segmentRemoteSizes.collectAsState()
     val tile = TileNames.resolve(input)
@@ -633,7 +685,15 @@ private fun OtherAreaCard(viewModel: MobileViewModel, installedNames: Set<String
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (!have) {
-                    Button(onClick = { viewModel.downloadSegment(tile); input = "" }, enabled = !busy) { Text(stringResource(R.string.maps_download_tile, tile)) }
+                    Button(onClick = { viewModel.downloadSegment(tile) }, enabled = tile != downloading && tile !in queued) {
+                        Text(
+                            when (tile) {
+                                downloading -> stringResource(R.string.maps_downloading_tile, tile)
+                                in queued -> stringResource(R.string.maps_tile_queued)
+                                else -> stringResource(R.string.maps_download_tile, tile)
+                            }
+                        )
+                    }
                 }
             }
         }
