@@ -179,4 +179,8 @@
     <string name="why_watch_no_connect">Hodinky se k telefonu přes Wi-Fi včas nedostaly (jsou na stejné Wi-Fi nebo na hotspotu telefonu?)</string>
     <string name="step_sending_watch_why">Posílám do hodinek přes Bluetooth (pomalu): %1$s</string>
     <string name="step_sending_watch_bt">Posílám do hodinek (Bluetooth)</string>
+    <string name="geo_sent_approx">Odesláno do hodinek: %1$s (střed sdílené mapy, zkontroluj polohu)</string>
+    <string name="share_reading">Zjišťuji polohu…</string>
+    <string name="share_no_network">GC Watch: bez internetu nejde odkaz otevřít</string>
+    <string name="share_no_coords">GC Watch: ve sdílených datech nejsou souřadnice</string>
 </resources>

@@ -1,23 +1,15 @@
 package com.askew137.gcwatch.mobile.geo
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.widget.Toast
 import androidx.activity.ComponentActivity
-import com.askew137.gcwatch.core.communication.MessagePaths
-import com.askew137.gcwatch.core.communication.WaypointSerializer
 import com.askew137.gcwatch.core.model.Waypoint
 import com.askew137.gcwatch.mobile.R
-import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import timber.log.Timber
 
 /**
@@ -52,7 +44,7 @@ class GeoIntentActivity : ComponentActivity() {
         val uri = intent?.data
         if (uri == null) {
             Timber.w("GeoIntentActivity launched with null URI")
-            toast(applicationContext, applicationContext.getString(R.string.geo_no_location))
+            WatchTargetSender.toast(applicationContext, applicationContext.getString(R.string.geo_no_location))
             finish()
             return
         }
@@ -61,39 +53,14 @@ class GeoIntentActivity : ComponentActivity() {
         val waypoint = parseGeoUri(uri)
         if (waypoint == null) {
             Timber.e("Failed to parse geo URI: $uri")
-            toast(applicationContext, applicationContext.getString(R.string.geo_bad_coords))
+            WatchTargetSender.toast(applicationContext, applicationContext.getString(R.string.geo_bad_coords))
             finish()
             return
         }
 
         val appContext = applicationContext
-        sendScope.launch { forwardToWatch(appContext, waypoint) }
+        sendScope.launch { WatchTargetSender.send(appContext, waypoint) }
         finish()
-    }
-
-    private suspend fun forwardToWatch(context: Context, waypoint: Waypoint) {
-        try {
-            val nodes = Wearable.getNodeClient(context).connectedNodes.await()
-            if (nodes.isEmpty()) {
-                Timber.w("No connected Wear OS nodes – dropping waypoint")
-                toast(context, context.getString(R.string.geo_not_connected))
-                return
-            }
-            val payload = WaypointSerializer.encode(waypoint)
-            val client = Wearable.getMessageClient(context)
-            nodes.forEach { node ->
-                client.sendMessage(node.id, MessagePaths.SET_TARGET, payload).await()
-                Timber.i("Sent waypoint ${waypoint.code.ifEmpty { waypoint.label }} to ${node.displayName}")
-            }
-            toast(context, context.getString(R.string.geo_sent, waypoint.code.ifEmpty { waypoint.label.ifEmpty { "%.5f, %.5f".format(waypoint.lat, waypoint.lon) } }))
-        } catch (e: Exception) {
-            Timber.e(e, "Error forwarding geo URI waypoint to watch")
-            toast(context, context.getString(R.string.geo_failed, e.message ?: e.javaClass.simpleName))
-        }
-    }
-
-    private fun toast(context: Context, text: String) {
-        Handler(Looper.getMainLooper()).post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
     }
 
     companion object {

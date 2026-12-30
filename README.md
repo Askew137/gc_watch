@@ -7,6 +7,7 @@ Offline geocaching navigátor pro **OnePlus Watch 2** (Wear OS 4) s companion ap
 - 📍 Přímý přístup k L1+L5 GPS hardware hodinek (bypass Bluetooth tellhering)
 - 🧭 Duální rozhraní: **Mapa** ↔ **Kompas/Radar**
 - 🎯 Cíl z odkazu `geo:` (c:geo apod.): na mapě značka a vzdušná čára; jedním tlačítkem přepínáš vzdušná čára → trasa → jen cíl (trasu pěšky spočítá telefon z dat BRouteru a pošle ji hodinkám automaticky po příchodu cíle)
+- 📤 **Sdílet → GC Watch** z Google Map, Mapy.com (mapy.cz) a dalších: telefon z textu nebo odkazu vyčte souřadnice a pošle je do hodinek jako cíl (krátké odkazy vyžadují internet; u míst z Mapy.com může jít jen o střed sdílené mapy, telefon na to upozorní)
 - 🌙 Night Red mód pro zachování tmavého vidění
 - 🔄 Synchronizace nastavení mezi hodinkami a telefonem
 - ⬆️ Aktualizace jedním tlačítkem: telefon při otevření zjistí nový GitHub Release, stáhne obě APK, pošle hodinkovou na hodinky a nainstaluje se; potvrzuje se na hodinkách i telefonu (viz „Vydání nové verze“)

@@ -182,4 +182,8 @@
     <string name="why_watch_no_connect">The watch did not reach the phone over Wi-Fi in time (is it on the same Wi-Fi or the phone\'s hotspot?)</string>
     <string name="step_sending_watch_why">Sending to the watch over Bluetooth (slow): %1$s</string>
     <string name="step_sending_watch_bt">Sending to the watch (Bluetooth)</string>
+    <string name="geo_sent_approx">Sent to the watch: %1$s (middle of the shared map, check the position)</string>
+    <string name="share_reading">Reading the location…</string>
+    <string name="share_no_network">GC Watch: no internet, the link could not be opened</string>
+    <string name="share_no_coords">GC Watch: no coordinates in what was shared</string>
 </resources>
