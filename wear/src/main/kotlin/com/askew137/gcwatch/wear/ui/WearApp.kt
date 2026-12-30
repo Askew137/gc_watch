@@ -145,11 +145,11 @@ fun WearApp(
 
         // A newer watch APK sent by the phone: offer to install it (Android needs the tap).
         val context = LocalContext.current
-        val pendingUpdate by (context.applicationContext as WearApplication)
-            .pendingUpdate.collectAsStateWithLifecycle()
-        var updateLater by remember { mutableStateOf(false) }
+        val app = context.applicationContext as WearApplication
+        val pendingUpdate by app.pendingUpdate.collectAsStateWithLifecycle()
+        val updateLater by app.updatePostponed.collectAsStateWithLifecycle()
         pendingUpdate?.let { apk ->
-            if (!updateLater) UpdatePrompt(context, apk, onLater = { updateLater = true })
+            if (!updateLater) UpdatePrompt(context, apk, onLater = { app.updatePostponed.value = true })
         }
         }
     }

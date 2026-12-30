@@ -21,19 +21,22 @@ object UiPrefs {
     private const val KEY_REACTION = "heading_reaction"
     private const val KEY_AMBIENT_GPS_S = "ambient_gps_seconds"
 
-    /** The ambient GPS interval slider: 5 s ... 60 s in steps of 5. */
-    const val AMBIENT_GPS_MIN_S = 5
+    /** The ambient GPS interval slider: 0 s (no saving, a fix every second as with the screen on) ... 60 s in steps of 5. */
+    const val AMBIENT_GPS_MIN_S = 0
     const val AMBIENT_GPS_MAX_S = 60
     const val AMBIENT_GPS_STEP_S = 5
 
+    private const val KEY_SERVICE_TIMEOUT_MIN = "service_timeout_minutes"
+    /** Up to 1.1.0 the choice was stored in hours. */
     private const val KEY_SERVICE_TIMEOUT_H = "service_timeout_hours"
     private const val KEY_SHOW_CARDINALS = "show_cardinals"
     private const val KEY_FORCE_COMPASS = "force_compass_accuracy"
     private const val KEY_SHOW_TRAILS = "show_trails"
     private const val KEY_MAP_LOOK = "map_look"
 
-    /** Choices of "stop the navigation service after ... hours without opening the app"; 0 = never. */
-    val SERVICE_TIMEOUT_CHOICES_H = listOf(1, 2, 3, 4, 6, 8, 12, 0)
+    /** Choices of "stop the navigation service after ... minutes without opening the app"; 0 = never. */
+    val SERVICE_TIMEOUT_CHOICES_MIN = listOf(30, 60, 120, 180, 0)
+    private const val SERVICE_TIMEOUT_DEFAULT_MIN = 180
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -53,12 +56,17 @@ object UiPrefs {
         prefs(context).edit().putInt(KEY_AMBIENT_GPS_S, seconds).apply()
     }
 
-    /** Hours the app may stay in the background (service running) before the service stops itself; 0 = never. */
-    fun serviceTimeoutHours(context: Context): Int =
-        prefs(context).getInt(KEY_SERVICE_TIMEOUT_H, 3).takeIf { it in SERVICE_TIMEOUT_CHOICES_H } ?: 3
+    /** Minutes the app may stay in the background (service running) before the service stops itself; 0 = never. */
+    fun serviceTimeoutMinutes(context: Context): Int {
+        val p = prefs(context)
+        val minutes = if (p.contains(KEY_SERVICE_TIMEOUT_MIN)) p.getInt(KEY_SERVICE_TIMEOUT_MIN, SERVICE_TIMEOUT_DEFAULT_MIN)
+        else p.getInt(KEY_SERVICE_TIMEOUT_H, SERVICE_TIMEOUT_DEFAULT_MIN / 60) * 60
+        // The former 4 to 12 h are gone: the longest limit that is left, not "never".
+        return minutes.takeIf { it in SERVICE_TIMEOUT_CHOICES_MIN } ?: SERVICE_TIMEOUT_DEFAULT_MIN
+    }
 
-    fun setServiceTimeoutHours(context: Context, hours: Int) {
-        prefs(context).edit().putInt(KEY_SERVICE_TIMEOUT_H, hours).apply()
+    fun setServiceTimeoutMinutes(context: Context, minutes: Int) {
+        prefs(context).edit().putInt(KEY_SERVICE_TIMEOUT_MIN, minutes).apply()
     }
 
     /** N/E/S/W on the compass screen; off until the wearer switches them on, then remembered. */

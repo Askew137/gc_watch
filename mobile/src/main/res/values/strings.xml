@@ -38,8 +38,8 @@
     <string name="home_update_idle_page">Tap to open the GitHub release page.</string>
     <string name="home_update_both">Update phone + watch</string>
     <string name="home_release_page">Release page</string>
-    <string name="home_version_footer">GC Watch v%1$s (%2$s)</string>
-    <string name="check_up_to_date">Up to date: this is %1$s, the newest released version is %2$s. (Pre-releases are not offered.)</string>
+    <string name="home_version_footer">GC Watch v%1$s</string>
+    <string name="check_up_to_date">Up to date: this is %1$s, the newest released version is %2$s.</string>
     <string name="check_failed">Could not reach the update server. Check the connection.</string>
     <string name="update_release_load_failed">Could not load the release v%1$s (no connection to the update server, or that release does not exist)</string>
 
@@ -71,6 +71,10 @@
     <string name="maps_where">Where to get map files</string>
     <string name="maps_routes_ready">Routes: ready (%1$s)</string>
     <string name="maps_routes_none">Routes: no routing data exists for this area (sea or not covered)</string>
+    <string name="maps_routes_newer">Routes: newer data on the server (%1$s)</string>
+    <string name="maps_update_routing">Update navigation data</string>
+    <string name="maps_removed_from_phone">No longer on the phone</string>
+    <string name="action_hide">Hide</string>
     <plurals name="maps_routes_need">
         <item quantity="one">Routes need %1$d data tile (%2$s)%3$s</item>
         <item quantity="other">Routes need %1$d data tiles (%2$s)%3$s</item>
@@ -151,8 +155,9 @@
     <string name="step_starting">Starting</string>
     <string name="step_download_phone">Downloading phone app</string>
     <string name="step_download_watch">Downloading watch app</string>
-    <string name="step_sending_watch">Sending to the watch</string>
     <string name="step_sending_watch_wifi">Sending to the watch (Wi-Fi)</string>
+    <string name="step_sending_watch_wifi_again">Sending to the watch (Wi-Fi, try %1$d)</string>
+    <string name="step_waking_watch">Waking the watch app</string>
     <string name="step_waiting_confirm">Waiting for the watch to confirm</string>
     <string name="update_err_no_apks">The release has no APK files</string>
     <string name="update_err_phone_rejected">Phone APK rejected: %1$s</string>
@@ -166,6 +171,10 @@
     <string name="update_err_confirm_timeout">The watch did not confirm the update in time</string>
     <string name="update_err_not_connected">The watch is not connected</string>
     <string name="update_err_stall">The watch is not receiving the file (no data moved for %1$d s). Open GC Watch on the watch, keep it awake and close to the phone, and try again.</string>
+    <string name="update_err_rejected">The watch refused the update: %1$s</string>
+    <string name="update_err_wifi_reason">Wi-Fi did not work: %1$s</string>
+    <string name="update_err_watch_only">the watch did not get the update. The phone is being updated on its own; then try “Bring both to the same version”.\nReason: %1$s</string>
+    <string name="notif_update_channel">App update</string>
 
     <!-- Geo link handler -->
     <string name="geo_no_location">GC Watch: the link has no location</string>

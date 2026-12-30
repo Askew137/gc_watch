@@ -48,7 +48,7 @@ Aplikace na telefonu obsahuje průvodce. Potřebuješ soubor s mapou (a pro tras
 | `*.map` (Mapsforge) | Offline mapa na hodinkách | [OpenAndroMaps.org](https://www.openandromaps.org) nebo [BBBike.org](https://extract.bbbike.org) |
 | `*.rd5` (BRouter) | Navigační data pro trasy, jen v telefonu (po dlaždicích 5°×5°, ~100 MB) | stáhne aplikace sama z [brouter.de](https://brouter.de/brouter/segments4/) |
 
-Dlaždice se stahují ve frontě na pozadí (i se zavřenou aplikací), na mobilních datech se aplikace nejdřív zeptá a u dlaždic starších o víc než 30 dní oproti serveru nabídne aktualizaci.
+Dlaždice se stahují ve frontě na pozadí (i se zavřenou aplikací), na mobilních datech se aplikace nejdřív zeptá a u dlaždic starších o víc než 30 dní oproti serveru nabídne aktualizaci. Trasy k mapě zůstanou v seznamu i po jejím odebrání z telefonu.
 
 ## Struktura projektu
 
@@ -70,9 +70,11 @@ MIT
 3. GitHub Release s tagem `v<versionName>` (např. `v1.0.1`): CI přiloží podepsané `mobile-release.apk` a `wear-release.apk` (secrets `GCWATCH_KEYSTORE_*`).
 
 Aplikace na telefonu pak nabídne **Update phone + watch**. Podmínky:
-- jednorázově povolit GC Watch „Instalovat neznámé aplikace“ na telefonu; na hodinkách přes `adb shell appops set com.askew137.gcwatch REQUEST_INSTALL_PACKAGES allow`,
+- jednorázově povolit GC Watch „Instalovat neznámé aplikace“ na telefonu i na hodinkách (na hodinkách tam vede tlačítko „Povolit instalaci“ ve výzvě k aktualizaci; když hodinky takové nastavení nemají, jde to přes `adb shell appops set com.askew137.gcwatch REQUEST_INSTALL_PACKAGES allow`),
 - hodinky musí být připojené; instalaci potvrzujete na obou zařízeních (Android to vyžaduje; Play Protect může nabídnout sken – vyberte „Install without scanning“),
 - aktualizace funguje jen s APK podepsanými stejným klíčem.
+
+APK jde do hodinek přes místní Wi-Fi jako mapa: telefon nejdřív probudí aplikaci v hodinkách, nabídku podle potřeby opakuje a teprve potom zkusí pomalé Bluetooth. Když to hodinky nedostanou, telefon se aktualizuje sám a hodinky se doženou tlačítkem pro sjednocení verzí.
 
 **Soulad verzí:** telefon se při otevření zeptá hodinek na verzi. Liší-li se (nebo hodinky neodpoví), ukáže upozornění s tlačítkem „Bring both to the same version“, které stáhne release té novější verze a aktualizuje jen ten zařízení, které je pozadu. Zprávy mezi telefonem a hodinkami se totiž při změně formátu u jiné verze nemusí dát přečíst.
 

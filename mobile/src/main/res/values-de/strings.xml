@@ -36,8 +36,8 @@
     <string name="home_update_idle_page">Tippen, um die GitHub-Release-Seite zu öffnen.</string>
     <string name="home_update_both">Telefon + Uhr aktualisieren</string>
     <string name="home_release_page">Release-Seite</string>
-    <string name="home_version_footer">GC Watch v%1$s (%2$s)</string>
-    <string name="check_up_to_date">Aktuell: installiert ist %1$s, die neueste veröffentlichte Version ist %2$s. (Vorabversionen werden nicht angeboten.)</string>
+    <string name="home_version_footer">GC Watch v%1$s</string>
+    <string name="check_up_to_date">Aktuell: installiert ist %1$s, die neueste veröffentlichte Version ist %2$s.</string>
     <string name="check_failed">Der Update-Server ist nicht erreichbar. Prüfe die Verbindung.</string>
     <string name="update_release_load_failed">Das Release v%1$s konnte nicht geladen werden (keine Verbindung zum Update-Server, oder dieses Release existiert nicht)</string>
 
@@ -69,6 +69,10 @@
     <string name="maps_where">Wo es Kartendateien gibt</string>
     <string name="maps_routes_ready">Routen: bereit (%1$s)</string>
     <string name="maps_routes_none">Routen: Für dieses Gebiet gibt es keine Routingdaten (Meer oder nicht abgedeckt)</string>
+    <string name="maps_routes_newer">Routen: neuere Daten auf dem Server (%1$s)</string>
+    <string name="maps_update_routing">Navigationsdaten aktualisieren</string>
+    <string name="maps_removed_from_phone">Nicht mehr auf dem Telefon</string>
+    <string name="action_hide">Ausblenden</string>
     <plurals name="maps_routes_need">
         <item quantity="one">Routen benötigen %1$d Datenkachel (%2$s)%3$s</item>
         <item quantity="other">Routen benötigen %1$d Datenkacheln (%2$s)%3$s</item>
@@ -149,8 +153,9 @@
     <string name="step_starting">Starte</string>
     <string name="step_download_phone">Lade Telefon-App herunter</string>
     <string name="step_download_watch">Lade Uhr-App herunter</string>
-    <string name="step_sending_watch">Sende an die Uhr</string>
     <string name="step_sending_watch_wifi">Sende an die Uhr (WLAN)</string>
+    <string name="step_sending_watch_wifi_again">Sende an die Uhr (WLAN, Versuch %1$d)</string>
+    <string name="step_waking_watch">Wecke die App auf der Uhr</string>
     <string name="step_waiting_confirm">Warte auf die Bestätigung der Uhr</string>
     <string name="update_err_no_apks">Das Release enthält keine APK-Dateien</string>
     <string name="update_err_phone_rejected">Telefon-APK abgelehnt: %1$s</string>
@@ -164,6 +169,10 @@
     <string name="update_err_confirm_timeout">Die Uhr hat das Update nicht rechtzeitig bestätigt</string>
     <string name="update_err_not_connected">Die Uhr ist nicht verbunden</string>
     <string name="update_err_stall">Die Uhr empfängt die Datei nicht (%1$d s lang wurden keine Daten übertragen). Öffne GC Watch auf der Uhr, halte sie wach und nah am Telefon und versuche es erneut.</string>
+    <string name="update_err_rejected">Die Uhr hat das Update abgelehnt: %1$s</string>
+    <string name="update_err_wifi_reason">Über WLAN ging es nicht: %1$s</string>
+    <string name="update_err_watch_only">die Uhr hat das Update nicht erhalten. Das Telefon wird einzeln aktualisiert; versuche danach, beide Versionen anzugleichen.\nGrund: %1$s</string>
+    <string name="notif_update_channel">App-Update</string>
 
     <!-- Geo link handler -->
     <string name="geo_no_location">GC Watch: Der Link enthält keinen Ort</string>

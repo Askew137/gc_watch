@@ -37,13 +37,16 @@ object MessagePaths {
     /**
      * Phone → Watch: the new watch APK is served on the phone's Wi-Fi address: `"<size>|<url>"`. Answered with
      * [UPDATE_WEAR_RECEIVED] when stored, or [UPDATE_HTTP_UNREACHABLE] (payload: reason) when the watch cannot
-     * reach the phone: then the phone falls back to the slow channel.
+     * reach the phone or the download broke: the phone offers it again, then falls back to the slow channel.
      */
     const val UPDATE_HTTP_OFFER = "/update/wear_http"
     const val UPDATE_HTTP_UNREACHABLE = "/update/wear_http_unreachable"
 
     /** Watch → Phone: the update APK arrived and is stored (the phone may close the channel). */
     const val UPDATE_WEAR_RECEIVED = "/update/wear_received"
+
+    /** Watch → Phone: the APK arrived but the watch refuses it (payload: reason); sending it again would not help. */
+    const val UPDATE_WEAR_REJECTED = "/update/wear_rejected"
 }
 
 /** DataClient item path for persistent config sync. */

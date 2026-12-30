@@ -11,6 +11,9 @@ import com.askew137.gcwatch.core.model.AppConfig
 import com.askew137.gcwatch.mobile.R
 import com.askew137.gcwatch.mobile.maps.CopyProgress
 import com.askew137.gcwatch.mobile.maps.MapFileRepository
+import com.askew137.gcwatch.mobile.routing.TileNames
+import com.askew137.gcwatch.mobile.maps.MapBounds
+import com.askew137.gcwatch.mobile.maps.RemovedMaps
 import com.askew137.gcwatch.mobile.maps.MapTransferService
 import com.askew137.gcwatch.mobile.routing.SegmentDownloadService
 import com.askew137.gcwatch.mobile.routing.SegmentRepository
@@ -61,6 +64,10 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
     private val _mapFiles = MutableStateFlow<List<File>>(emptyList())
     val mapFiles: StateFlow<List<File>> = _mapFiles.asStateFlow()
 
+    private val _removedMaps = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+    /** Maps no longer on the phone (name to routing tiles), see [RemovedMaps]. */
+    val removedMaps: StateFlow<Map<String, List<String>>> = _removedMaps.asStateFlow()
+
     private val _copyProgress = MutableStateFlow<CopyProgress?>(null)
     val copyProgress: StateFlow<CopyProgress?> = _copyProgress.asStateFlow()
 
@@ -109,6 +116,10 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
 
     fun refreshMapFiles() {
         _mapFiles.value = MapFileRepository.listLocalMapFiles(app)
+        // A map that is back on the phone has its own card again.
+        val present = _mapFiles.value.map { it.name }
+        RemovedMaps.all(app).keys.filter { it in present }.forEach { RemovedMaps.forget(app, it) }
+        _removedMaps.value = RemovedMaps.all(app)
     }
 
     fun copyMapFile(uri: Uri) {
@@ -140,7 +151,19 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Removes the phone's copy (e.g. after sending, so the map lives only on the watch). The watch keeps its copy. */
     fun deleteMapFile(file: File) {
-        if (file.delete()) Timber.i("Deleted %s from the phone", file.name) else Timber.w("Could not delete %s", file.name)
+        val tiles = MapBounds.read(file)?.let { TileNames.tilesCovering(it.minLat, it.minLon, it.maxLat, it.maxLon) }.orEmpty()
+        if (file.delete()) {
+            Timber.i("Deleted %s from the phone", file.name)
+            RemovedMaps.remember(app, file.name, tiles)
+        } else {
+            Timber.w("Could not delete %s", file.name)
+        }
+        refreshMapFiles()
+    }
+
+    /** The user no longer wants to see the routing data of a map that is not on the phone. */
+    fun hideRemovedMap(name: String) {
+        RemovedMaps.forget(app, name)
         refreshMapFiles()
     }
 

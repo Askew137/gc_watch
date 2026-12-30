@@ -7,6 +7,10 @@
     <string name="update_title">Neue GC-Watch-Version</string>
     <string name="update_install">Installieren</string>
     <string name="update_later">Später</string>
+    <string name="update_allow">Installation erlauben</string>
+    <string name="update_allow_how">Schalte für GC Watch „Unbekannte Apps installieren“ ein, bestätige unten und komm zurück.</string>
+    <string name="update_ask_hint">Die Uhr fragt noch einmal nach: Die Taste ist ganz unten.</string>
+    <string name="update_notif_text">Zum Installieren tippen</string>
     <string name="update_allow_hint">Installation erlauben: adb shell appops set %1$s REQUEST_INSTALL_PACKAGES allow</string>
     <string name="update_failed">Installation fehlgeschlagen: %1$s</string>
 
@@ -60,14 +64,16 @@
     <string name="cd_faster">Schneller</string>
     <string name="cd_slower">Langsamer</string>
     <string name="ambient_gps_label">GPS bei Display aus: alle %1$d s</string>
+    <string name="ambient_gps_nonstop">GPS bei Display aus: 0 s (immer)</string>
     <string name="cd_less_often">Seltener</string>
     <string name="cd_more_often">Häufiger</string>
     <string name="service_unlimited">Hintergrunddienst: unbegrenzt</string>
+    <string name="service_timeout_half_hour">Hintergrund-GPS aus nach 30 min</string>
     <string name="service_timeout_label">Hintergrund-GPS aus nach %1$d h</string>
     <string name="service_timeout_note">nach Verlassen der App</string>
     <string name="cd_longer">Länger</string>
     <string name="cd_sooner">Früher</string>
-    <string name="version_label">GC Watch v%1$s (%2$d)</string>
+    <string name="version_label">GC Watch v%1$s</string>
     <string name="language_title">Sprache</string>
     <string name="language_system">System</string>
     <string name="line_route_length">Route · %1$s</string>

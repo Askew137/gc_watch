@@ -77,6 +77,24 @@ fun MapsScreen(
     val unavailableTiles by viewModel.segmentUnavailable.collectAsState()
     val dlError by viewModel.segmentDownloadError.collectAsState()
     val installedTiles = installedSegs.map { it.name.removeSuffix(".rd5") }.toSet()
+    val remoteDates by viewModel.segmentRemoteDates.collectAsState()
+    val outdatedTiles = installedSegs.filter { SegmentRepository.isOutdated(it.lastModified(), remoteDates[it.name.removeSuffix(".rd5")]) }
+        .map { it.name.removeSuffix(".rd5") }.toSet()
+    val removedMaps by viewModel.removedMaps.collectAsState()
+    val routing: @Composable (List<String>) -> Unit = { tiles ->
+        RoutingForMap(
+            tiles = tiles,
+            installedTiles = installedTiles,
+            outdatedTiles = outdatedTiles,
+            sizes = remoteSizes,
+            unavailable = unavailableTiles,
+            error = dlError,
+            downloading = segDownload?.tile,
+            queued = queued,
+            onNeedSizes = { needed -> needed.forEach { viewModel.fetchSegmentSize(it) } },
+            onDownload = { wanted -> viewModel.downloadSegments(wanted) },
+        )
+    }
 
     // SAF pickers
     val mapPicker = rememberLauncherForActivityResult(
@@ -157,20 +175,17 @@ fun MapsScreen(
                         onSendToWatch = { viewModel.sendMapToWatch(file) },
                         onRemove = { fileToDelete = file },
                         routing = {
-                            RoutingForMap(
-                                file = file,
-                                installedTiles = installedTiles,
-                                sizes = remoteSizes,
-                                unavailable = unavailableTiles,
-                                error = dlError,
-                                downloading = segDownload?.tile,
-                                queued = queued,
-                                onNeedSizes = { tiles -> tiles.forEach { viewModel.fetchSegmentSize(it) } },
-                                onDownload = { tiles -> viewModel.downloadSegments(tiles) },
-                            )
+                            val tiles = remember(file.path, file.length()) {
+                                MapBounds.read(file)?.let { TileNames.tilesCovering(it.minLat, it.minLon, it.maxLat, it.maxLon) }
+                            }
+                            if (tiles != null) routing(tiles)
                         },
                     )
                 }
+            }
+            // The routes of a map that now lives only in the watch still need (fresh) data here.
+            removedMaps.forEach { (name, tiles) ->
+                RemovedMapCard(name, onHide = { viewModel.hideRemovedMap(name) }) { routing(tiles) }
             }
 
             // Progress / result of sending a map to the watch.
@@ -310,11 +325,39 @@ private fun MapFileCard(file: File, sendEnabled: Boolean, onSendToWatch: () -> U
     }
 }
 
-/** What routing data this map needs, and a one-tap download of what is missing. */
+@Composable
+private fun RemovedMapCard(name: String, onHide: () -> Unit, routing: @Composable () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(R.string.maps_removed_from_phone),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onHide) { Text(stringResource(R.string.action_hide)) }
+            }
+            routing()
+        }
+    }
+}
+
+/** What routing data a map needs, and a one-tap download of what is missing or (nothing missing) out of date. */
 @Composable
 private fun RoutingForMap(
-    file: File,
+    tiles: List<String>,
     installedTiles: Set<String>,
+    outdatedTiles: Set<String>,
     sizes: Map<String, Long>,
     unavailable: Set<String>,
     error: String?,
@@ -323,11 +366,10 @@ private fun RoutingForMap(
     onNeedSizes: (List<String>) -> Unit,
     onDownload: (List<String>) -> Unit,
 ) {
-    val tiles = remember(file.path, file.length()) {
-        MapBounds.read(file)?.let { TileNames.tilesCovering(it.minLat, it.minLon, it.maxLat, it.maxLon) }
-    } ?: return
     // Tiles the server does not have (sea, uncovered land) cannot be downloaded and are not needed.
-    val missing = tiles.filter { it !in installedTiles && it !in unavailable }
+    val absent = tiles.filter { it !in installedTiles && it !in unavailable }
+    val updating = absent.isEmpty()
+    val missing = absent.ifEmpty { tiles.filter { it in outdatedTiles } }
     LaunchedEffect(tiles, installedTiles) { onNeedSizes(tiles.filter { it !in installedTiles }) }
 
     if (missing.isEmpty()) {
@@ -345,7 +387,8 @@ private fun RoutingForMap(
     val waiting = missing.count { it in queued }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            LocalContext.current.resources.getQuantityString(
+            if (updating) stringResource(R.string.maps_routes_newer, missing.joinToString(", "))
+            else LocalContext.current.resources.getQuantityString(
                 R.plurals.maps_routes_need, missing.size, missing.size, missing.joinToString(", "),
                 if (allKnown && total > 0) ", ${formatFileSize(total)}" else "",
             ),
@@ -363,7 +406,8 @@ private fun RoutingForMap(
         } else {
             OutlinedButton(onClick = { onDownload(missing) }) {
                 Text(
-                    if (allKnown && total > 0) stringResource(R.string.maps_download_routing_size, formatFileSize(total))
+                    if (updating) stringResource(R.string.maps_update_routing) + if (allKnown && total > 0) " (${formatFileSize(total)})" else ""
+                    else if (allKnown && total > 0) stringResource(R.string.maps_download_routing_size, formatFileSize(total))
                     else stringResource(R.string.maps_download_routing),
                 )
             }

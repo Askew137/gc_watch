@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -114,6 +115,9 @@ class MapTransferService : Service() {
         job = scope.launch {
             try {
                 transfer(file)
+            } catch (e: TimeoutCancellationException) {
+                // Also a CancellationException, but nobody cancelled: it used to leave "Sending…" on the screen for good.
+                fail(file.name, friendly(e))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -353,7 +357,7 @@ class MapTransferService : Service() {
     private fun friendly(e: Exception): String {
         val m = e.message ?: e.javaClass.simpleName
         return when {
-            e is kotlinx.coroutines.TimeoutCancellationException -> getString(R.string.map_err_timeout)
+            e is TimeoutCancellationException -> getString(R.string.map_err_timeout)
             "Channel closed" in m -> getString(R.string.map_err_interrupted, m)
             else -> m
         }
@@ -425,7 +429,9 @@ class MapTransferService : Service() {
         private const val UI_INTERVAL_MS = 300L
         private const val STALL_MS = 30_000L
         private const val RESUME_ANSWER_TIMEOUT_MS = 25_000L
-        private const val WIFI_CONNECT_MS = 20_000L
+
+        /** Longer than the watch itself tries (MapReceiver: up to 25 s for its Wi-Fi, then three connections). */
+        private const val WIFI_CONNECT_MS = 60_000L
         private const val WIFI_CONFIRM_MAX_MS = 6L * 3600 * 1000
         private const val CONFIRM_TIMEOUT_MS = 180_000L
 

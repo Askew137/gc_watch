@@ -1,17 +1,16 @@
 package com.askew137.gcwatch.wear.navigation
 
-import com.askew137.gcwatch.core.communication.ApkInstaller
 import com.askew137.gcwatch.core.communication.MapTransferProtocol
 import com.askew137.gcwatch.core.communication.MessagePaths
 import com.askew137.gcwatch.wear.WearApplication
 import com.askew137.gcwatch.wear.config.ConfigRepository
+import android.os.PowerManager
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import timber.log.Timber
-import java.io.File
 
 /**
  * Wearable listener service that dispatches incoming messages to the appropriate repository.
@@ -86,18 +85,20 @@ class WearMessageService : WearableListenerService() {
         Timber.d("WearMessageService: ignoring channel %s", path)
     }
 
-    /** Stores the new watch APK from the phone and lets the UI offer the installation. */
+    /** The slow way for the new watch APK, used when Wi-Fi did not work. */
     private fun receiveUpdate(channel: ChannelClient.Channel) {
         val client = Wearable.getChannelClient(this)
-        val dir = File(filesDir, "updates").apply { mkdirs() }
-        val tmp = File(dir, "wear.apk.part")
-        val dest = File(dir, "wear.apk")
+        val apk = UpdateInbox.incoming(this)
+        // Minutes over Bluetooth: without this the watch falls asleep in the middle.
+        val wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gcwatch:update-receive")
+            .apply { acquire(30 * 60 * 1000L) }
         try {
             Timber.i("WearMessageService: receiving update APK")
             val input = Tasks.await(client.getInputStream(channel))
             var total = 0L
             input.use { src ->
-                tmp.outputStream().use { out ->
+                apk.outputStream().use { out ->
                     val buf = ByteArray(16 * 1024)
                     var n: Int
                     while (src.read(buf).also { n = it } != -1) {
@@ -107,32 +108,19 @@ class WearMessageService : WearableListenerService() {
                     }
                 }
             }
-            val problem = ApkInstaller.verifyUpdate(this, tmp)
-            when {
-                problem == null -> {
-                    if (dest.exists()) dest.delete()
-                    tmp.renameTo(dest)
-                    (applicationContext as WearApplication).pendingUpdate.value = dest
-                    Timber.i("WearMessageService: update APK stored (%d bytes)", total)
-                }
-                problem.startsWith("not newer") -> {
-                    // Nothing to install, but let the phone continue with its own update.
-                    tmp.delete()
-                    Timber.i("WearMessageService: watch is already up to date (%s)", problem)
-                }
-                else -> {
-                    tmp.delete()
-                    Timber.w("WearMessageService: update APK rejected: %s", problem)
-                    return // no acknowledgement: the phone reports a failed update
-                }
-            }
+            val refused = UpdateInbox.accept(this, apk)
             Tasks.await(
-                Wearable.getMessageClient(this).sendMessage(channel.nodeId, MessagePaths.UPDATE_WEAR_RECEIVED, ByteArray(0))
+                Wearable.getMessageClient(this).sendMessage(
+                    channel.nodeId,
+                    if (refused == null) MessagePaths.UPDATE_WEAR_RECEIVED else MessagePaths.UPDATE_WEAR_REJECTED,
+                    refused.orEmpty().toByteArray(Charsets.UTF_8),
+                )
             )
         } catch (e: Exception) {
             Timber.e(e, "WearMessageService: update transfer failed")
-            tmp.delete()
+            apk.delete()
         } finally {
+            if (wakeLock.isHeld) wakeLock.release()
             runCatching { Tasks.await(client.close(channel)) }
         }
     }

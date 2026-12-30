@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 /**
@@ -20,6 +21,9 @@ import java.io.File
 object ApkInstaller {
 
     private const val TAG = "ApkInstaller"
+
+    /** Why the last installation failed (null: none did, or the user just said no). */
+    val failure = MutableStateFlow<String?>(null)
 
     /** Null if [apk] is a newer build of this app, otherwise a short reason why not. */
     fun verifyUpdate(context: Context, apk: File): String? {
@@ -44,6 +48,7 @@ object ApkInstaller {
      * to confirm ([ApkInstallReceiver] opens that dialog). The app is restarted after install.
      */
     fun install(context: Context, apk: File) {
+        failure.value = null
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -87,10 +92,11 @@ class ApkInstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> Log.i("ApkInstaller", "Update installed")
-            else -> Log.w(
-                "ApkInstaller",
-                "Install did not finish: status=$status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}",
-            )
+            else -> {
+                val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                Log.w("ApkInstaller", "Install did not finish: status=$status $message")
+                if (status != PackageInstaller.STATUS_FAILURE_ABORTED) ApkInstaller.failure.value = message ?: "status $status"
+            }
         }
     }
 }

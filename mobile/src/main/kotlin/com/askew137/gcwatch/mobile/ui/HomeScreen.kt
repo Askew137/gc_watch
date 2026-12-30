@@ -381,7 +381,6 @@ fun HomeScreen(
                 stringResource(
                     R.string.home_version_footer,
                     com.askew137.gcwatch.mobile.BuildConfig.VERSION_NAME,
-                    com.askew137.gcwatch.mobile.BuildConfig.VERSION_CODE,
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

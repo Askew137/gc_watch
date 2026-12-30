@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.askew137.gcwatch.wear.WearApplication
 import com.askew137.gcwatch.wear.gnss.GnssRepository
 import com.askew137.gcwatch.wear.navigation.NavigationService
+import com.askew137.gcwatch.wear.navigation.UpdateInbox
 import com.askew137.gcwatch.wear.map.AutoMapSelector
 import com.askew137.gcwatch.wear.map.MapEngineService
 import com.askew137.gcwatch.wear.ui.compass.CompassViewModel
@@ -96,6 +97,7 @@ class WearMainActivity : ComponentActivity() {
 
         Timber.d("WearMainActivity: onCreate")
         requestMissingPermissions()
+        showUpdateIfAsked(intent)
 
         setContent {
             val configViewModel: ConfigViewModel = viewModel()
@@ -116,6 +118,16 @@ class WearMainActivity : ComponentActivity() {
                 isAmbient = isAmbient,
             )
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        showUpdateIfAsked(intent)
+    }
+
+    /** Opened from the "new version" notification: offer it even after "Later". */
+    private fun showUpdateIfAsked(intent: android.content.Intent?) {
+        if (intent?.action == UpdateInbox.ACTION_SHOW) (application as WearApplication).updatePostponed.value = false
     }
 
     override fun onStart() {

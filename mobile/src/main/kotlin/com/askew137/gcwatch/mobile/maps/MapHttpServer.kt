@@ -39,6 +39,13 @@ class MapHttpServer(private val file: File, private val token: String) {
         return s.localPort
     }
 
+    /** Forget what was served so far: the same file is offered once more under the same address. */
+    fun resetProgress() {
+        contacted = false
+        servedUpTo.set(0)
+        lastActivityMs.set(now())
+    }
+
     fun stop() {
         running.set(false)
         runCatching { server?.close() }

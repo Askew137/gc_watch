@@ -88,6 +88,12 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- ══ App update: keeps the phone app alive while the watch downloads ═ -->
+        <service
+            android:name=".update.UpdateService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- ══ Routing data download (BRouter .rd5 tiles, foreground) ═══════ -->
         <service
             android:name=".routing.SegmentDownloadService"

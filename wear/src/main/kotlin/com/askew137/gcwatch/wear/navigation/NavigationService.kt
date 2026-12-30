@@ -119,10 +119,10 @@ class NavigationService : Service() {
          * forgotten GPS does not drain the battery. An alarm (not a timer thread) so that sleep does not delay it.
          */
         fun startTimeout(context: Context) {
-            val hours = com.askew137.gcwatch.wear.ui.UiPrefs.serviceTimeoutHours(context)
-            if (hours <= 0) return cancelTimeout(context)
+            val minutes = com.askew137.gcwatch.wear.ui.UiPrefs.serviceTimeoutMinutes(context)
+            if (minutes <= 0) return cancelTimeout(context)
             val testS = com.askew137.gcwatch.wear.BuildConfig.SERVICE_TIMEOUT_TEST_S
-            val at = android.os.SystemClock.elapsedRealtime() + if (testS > 0) testS * 1000L else hours * 3_600_000L
+            val at = android.os.SystemClock.elapsedRealtime() + if (testS > 0) testS * 1000L else minutes * 60_000L
             context.getSystemService(android.app.AlarmManager::class.java)
                 .setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, timeoutIntent(context))
         }

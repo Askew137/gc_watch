@@ -3,6 +3,7 @@ package com.askew137.gcwatch.wear.navigation
 import android.content.Context
 import android.os.PowerManager
 import com.askew137.gcwatch.core.communication.MapTransferProtocol
+import com.askew137.gcwatch.core.communication.MessagePaths
 import com.askew137.gcwatch.wear.WearApplication
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
@@ -161,25 +162,33 @@ class MapReceiver(private val context: Context) {
                 callback,
             )
         } catch (e: Exception) {
-            return Lan(null, "the watch cannot use Wi-Fi (" + (e.message ?: e.javaClass.simpleName).replace('|', ' ').take(60) + ")", release)
+            return Lan(null, "the watch cannot use Wi-Fi (" + reason(e) + ")", release)
         }
         if (!latch.await(WIFI_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) || wifi == null) {
             Timber.w("MapReceiver: no Wi-Fi network")
             return Lan(null, "the watch has no Wi-Fi connection (it is connected only through the phone)", release)
         }
-        return try {
-            val conn = (wifi!!.openConnection(java.net.URL(url)) as java.net.HttpURLConnection).apply {
-                connectTimeout = 8_000
-                readTimeout = 20_000
-                if (rangeFrom > 0) setRequestProperty("Range", "bytes=$rangeFrom-")
+        // Wi-Fi that has only just come up often refuses the first connection.
+        var last: java.io.IOException? = null
+        repeat(CONNECT_TRIES) { attempt ->
+            if (attempt > 0) Thread.sleep(CONNECT_RETRY_MS)
+            try {
+                val conn = (wifi!!.openConnection(java.net.URL(url)) as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8_000
+                    readTimeout = 20_000
+                    if (rangeFrom > 0) setRequestProperty("Range", "bytes=$rangeFrom-")
+                }
+                conn.connect()
+                return Lan(conn, null, release)
+            } catch (e: java.io.IOException) {
+                Timber.w(e, "MapReceiver: cannot reach the phone at %s (try %d)", url, attempt + 1)
+                last = e
             }
-            conn.connect()
-            Lan(conn, null, release)
-        } catch (e: java.io.IOException) {
-            Timber.w(e, "MapReceiver: cannot reach the phone at %s", url)
-            Lan(null, "the watch could not connect to the phone (" + (e.message ?: e.javaClass.simpleName).replace('|', ' ').take(80) + ")", release)
         }
+        return Lan(null, "the watch could not connect to the phone (" + reason(last) + ")", release)
     }
+
+    private fun reason(e: Exception?) = (e?.message ?: e?.javaClass?.simpleName ?: "?").replace('|', ' ').take(80)
 
     /**
      * Phone → watch: download the rest of a map from the phone over the local Wi-Fi (see
@@ -231,9 +240,9 @@ class MapReceiver(private val context: Context) {
 
     /**
      * Phone → watch: the new watch APK over the local Wi-Fi (`"<size>|<url>"`) instead of the slow Data Layer
-     * channel. Same outcome as the channel path: the APK is verified and offered for installation, then
-     * [com.askew137.gcwatch.core.communication.MessagePaths.UPDATE_WEAR_RECEIVED]; when the phone cannot be reached the
-     * phone is told with [com.askew137.gcwatch.core.communication.MessagePaths.UPDATE_HTTP_UNREACHABLE] and falls back.
+     * channel. The phone always hears how it ended: [MessagePaths.UPDATE_WEAR_RECEIVED] (stored, offered for
+     * installation), [MessagePaths.UPDATE_WEAR_REJECTED] (trying again is pointless) or
+     * [MessagePaths.UPDATE_HTTP_UNREACHABLE] with the reason (it tries again, then uses the channel).
      */
     fun downloadUpdate(payload: ByteArray, phoneNodeId: String) {
         val p = String(payload, Charsets.UTF_8).split('|', limit = 2)
@@ -241,64 +250,53 @@ class MapReceiver(private val context: Context) {
         val url = p.getOrNull(1).orEmpty()
         if (size <= 0 || size > MAX_UPDATE_BYTES || !MapTransferProtocol.isPrivateLanUrl(url)) {
             Timber.w("MapReceiver: rejecting a malformed or non-LAN update offer")
+            send(phoneNodeId, MessagePaths.UPDATE_HTTP_UNREACHABLE, "the offered address is not on the local network".toByteArray(Charsets.UTF_8))
             return
         }
-        val dir = File(context.filesDir, "updates").apply { mkdirs() }
-        val tmp = File(dir, "wear.apk.part")
-        val dest = File(dir, "wear.apk")
+        val apk = UpdateInbox.incoming(context)
         val wakeLock = (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gcwatch:update-download")
             .apply { acquire(10 * 60 * 1000L) }
         try {
-            connectLan(url, 0).use { lan ->
-                val conn = lan.conn
-                if (conn == null) {
-                    send(phoneNodeId, com.askew137.gcwatch.core.communication.MessagePaths.UPDATE_HTTP_UNREACHABLE,
-                        (lan.failure ?: "unreachable").toByteArray(Charsets.UTF_8))
-                    return
-                }
-                if (conn.responseCode != 200) {
-                    Timber.w("MapReceiver: update download answered HTTP %d", conn.responseCode)
-                    return
-                }
-                var total = 0L
-                conn.inputStream.use { src ->
-                    FileOutputStream(tmp).use { out ->
-                        val buf = ByteArray(BUFFER)
-                        while (true) {
-                            val n = src.read(buf)
-                            if (n == -1) break
-                            total += n
-                            if (total > size) throw IllegalStateException("more data than announced")
-                            out.write(buf, 0, n)
-                        }
-                        out.flush(); out.fd.sync()
-                    }
-                }
-                if (total != size) {
-                    Timber.w("MapReceiver: update ended after %d of %d bytes", total, size)
-                    tmp.delete()
-                    return // no acknowledgement: the phone reports the failure
-                }
-                val problem = com.askew137.gcwatch.core.communication.ApkInstaller.verifyUpdate(context, tmp)
-                when {
-                    problem == null -> {
-                        if (dest.exists()) dest.delete()
-                        tmp.renameTo(dest)
-                        (context.applicationContext as WearApplication).pendingUpdate.value = dest
-                        Timber.i("MapReceiver: update APK stored over Wi-Fi (%d bytes)", total)
-                    }
-                    problem.startsWith("not newer") -> { tmp.delete(); Timber.i("MapReceiver: watch already up to date") }
-                    else -> { tmp.delete(); Timber.w("MapReceiver: update APK rejected: %s", problem); return }
-                }
-                send(phoneNodeId, com.askew137.gcwatch.core.communication.MessagePaths.UPDATE_WEAR_RECEIVED, ByteArray(0))
+            val broken = try {
+                fetch(url, size, apk)
+            } catch (e: Exception) {
+                Timber.e(e, "MapReceiver: update download broke")
+                "the download broke (" + reason(e) + ")"
             }
-        } catch (e: Exception) {
-            Timber.e(e, "MapReceiver: update download broke")
-            tmp.delete()
+            if (broken != null) {
+                apk.delete()
+                send(phoneNodeId, MessagePaths.UPDATE_HTTP_UNREACHABLE, broken.toByteArray(Charsets.UTF_8))
+                return
+            }
+            val refused = UpdateInbox.accept(context, apk)
+            if (refused == null) send(phoneNodeId, MessagePaths.UPDATE_WEAR_RECEIVED, ByteArray(0))
+            else send(phoneNodeId, MessagePaths.UPDATE_WEAR_REJECTED, refused.toByteArray(Charsets.UTF_8))
         } finally {
             if (wakeLock.isHeld) wakeLock.release()
         }
+    }
+
+    /** Downloads [url] into [target]; null when all [size] bytes are there, otherwise what went wrong. */
+    private fun fetch(url: String, size: Long, target: File): String? = connectLan(url, 0).use { lan ->
+        val conn = lan.conn ?: return lan.failure ?: "unreachable"
+        if (conn.responseCode != 200) return "the phone answered HTTP ${conn.responseCode}"
+        var total = 0L
+        conn.inputStream.use { src ->
+            FileOutputStream(target).use { out ->
+                val buf = ByteArray(BUFFER)
+                while (true) {
+                    val n = src.read(buf)
+                    if (n == -1) break
+                    total += n
+                    if (total > size) return "more data than announced"
+                    out.write(buf, 0, n)
+                }
+                out.flush()
+                out.fd.sync()
+            }
+        }
+        if (total == size) null else "only $total of $size bytes arrived"
     }
 
     /** Removes leftovers of transfers that were never finished (they would eat the watch's storage). */
@@ -321,7 +319,11 @@ class MapReceiver(private val context: Context) {
         const val BUFFER = 64 * 1024
         const val FREE_SPACE_MARGIN = 30L * 1024 * 1024
         const val WAKE_LOCK_MS = 30L * 60 * 1000
-        const val WIFI_WAIT_MS = 10_000L
+
+        /** The watch keeps Wi-Fi off while it is connected to the phone over Bluetooth; it takes a while to come up. */
+        const val WIFI_WAIT_MS = 25_000L
+        const val CONNECT_TRIES = 3
+        const val CONNECT_RETRY_MS = 1_500L
         const val MAX_UPDATE_BYTES = 100L * 1024 * 1024
         const val STALE_MS = 7L * 24 * 3600 * 1000
     }

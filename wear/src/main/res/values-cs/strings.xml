@@ -7,6 +7,10 @@
     <string name="update_title">Nová verze GC Watch</string>
     <string name="update_install">Instalovat</string>
     <string name="update_later">Později</string>
+    <string name="update_allow">Povolit instalaci</string>
+    <string name="update_allow_how">U GC Watch zapněte „Instalovat neznámé aplikace“, dole potvrďte a vraťte se sem.</string>
+    <string name="update_ask_hint">Hodinky se ještě zeptají: tlačítko je až dole.</string>
+    <string name="update_notif_text">Klepnutím nainstalujete</string>
     <string name="update_allow_hint">Povolte instalaci: adb shell appops set %1$s REQUEST_INSTALL_PACKAGES allow</string>
     <string name="update_failed">Instalace selhala: %1$s</string>
 
@@ -60,14 +64,16 @@
     <string name="cd_faster">Rychleji</string>
     <string name="cd_slower">Pomaleji</string>
     <string name="ambient_gps_label">GPS při zhasnutí: každých %1$d s</string>
+    <string name="ambient_gps_nonstop">GPS při zhasnutí: 0 s (stále)</string>
     <string name="cd_less_often">Méně často</string>
     <string name="cd_more_often">Častěji</string>
     <string name="service_unlimited">Služba na pozadí: neomezeně</string>
+    <string name="service_timeout_half_hour">Vypnout GPS na pozadí po 30 min</string>
     <string name="service_timeout_label">Vypnout GPS na pozadí po %1$d h</string>
     <string name="service_timeout_note">od odchodu z aplikace</string>
     <string name="cd_longer">Déle</string>
     <string name="cd_sooner">Dříve</string>
-    <string name="version_label">GC Watch v%1$s (%2$d)</string>
+    <string name="version_label">GC Watch v%1$s</string>
     <string name="language_title">Jazyk</string>
     <string name="language_system">Systém</string>
     <string name="line_route_length">Trasa · %1$s</string>

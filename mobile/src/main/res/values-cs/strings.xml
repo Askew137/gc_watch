@@ -36,8 +36,8 @@
     <string name="home_update_idle_page">Klepnutím otevřete stránku vydání na GitHubu.</string>
     <string name="home_update_both">Aktualizovat telefon + hodinky</string>
     <string name="home_release_page">Stránka vydání</string>
-    <string name="home_version_footer">GC Watch v%1$s (%2$s)</string>
-    <string name="check_up_to_date">Máte nejnovější verzi: nainstalována je %1$s, nejnovější vydaná verze je %2$s. (Předběžná vydání se nenabízejí.)</string>
+    <string name="home_version_footer">GC Watch v%1$s</string>
+    <string name="check_up_to_date">Máte nejnovější verzi: nainstalována je %1$s, nejnovější vydaná verze je %2$s.</string>
     <string name="check_failed">Nelze se spojit se serverem aktualizací. Zkontrolujte připojení.</string>
     <string name="update_release_load_failed">Nepodařilo se načíst vydání v%1$s (server aktualizací není dostupný, nebo toto vydání neexistuje)</string>
 
@@ -69,6 +69,10 @@
     <string name="maps_where">Kde získat soubory map</string>
     <string name="maps_routes_ready">Trasy: připraveno (%1$s)</string>
     <string name="maps_routes_none">Trasy: pro tuto oblast neexistují navigační data (moře nebo nepokryté území)</string>
+    <string name="maps_routes_newer">Trasy: na serveru jsou novější data (%1$s)</string>
+    <string name="maps_update_routing">Aktualizovat navigační data</string>
+    <string name="maps_removed_from_phone">V telefonu už není</string>
+    <string name="action_hide">Skrýt</string>
     <plurals name="maps_routes_need">
         <item quantity="one">Trasy potřebují %1$d dlaždici dat (%2$s)%3$s</item>
         <item quantity="few">Trasy potřebují %1$d dlaždice dat (%2$s)%3$s</item>
@@ -151,8 +155,9 @@
     <string name="step_starting">Spouštím</string>
     <string name="step_download_phone">Stahuji aplikaci pro telefon</string>
     <string name="step_download_watch">Stahuji aplikaci pro hodinky</string>
-    <string name="step_sending_watch">Odesílám do hodinek</string>
     <string name="step_sending_watch_wifi">Odesílám do hodinek (Wi-Fi)</string>
+    <string name="step_sending_watch_wifi_again">Odesílám do hodinek (Wi-Fi, pokus %1$d)</string>
+    <string name="step_waking_watch">Budím aplikaci v hodinkách</string>
     <string name="step_waiting_confirm">Čekám na potvrzení z hodinek</string>
     <string name="update_err_no_apks">Vydání neobsahuje soubory APK</string>
     <string name="update_err_phone_rejected">APK pro telefon bylo odmítnuto: %1$s</string>
@@ -166,6 +171,10 @@
     <string name="update_err_confirm_timeout">Hodinky aktualizaci nepotvrdily včas</string>
     <string name="update_err_not_connected">Hodinky nejsou připojeny</string>
     <string name="update_err_stall">Hodinky soubor nepřijímají (%1$d s se nepřenesla žádná data). Otevřete GC Watch v hodinkách, nenechte je usnout, mějte je blízko telefonu a zkuste to znovu.</string>
+    <string name="update_err_rejected">Hodinky aktualizaci odmítly: %1$s</string>
+    <string name="update_err_wifi_reason">Přes Wi-Fi to nešlo: %1$s</string>
+    <string name="update_err_watch_only">hodinky aktualizaci nedostaly. Telefon se aktualizuje samostatně; potom zkuste „Sjednotit obě verze“.\nDůvod: %1$s</string>
+    <string name="notif_update_channel">Aktualizace aplikace</string>
 
     <!-- Geo link handler -->
     <string name="geo_no_location">GC Watch: odkaz neobsahuje polohu</string>

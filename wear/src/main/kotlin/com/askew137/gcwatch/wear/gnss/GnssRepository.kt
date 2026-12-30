@@ -133,10 +133,11 @@ class GnssRepository(private val context: Context) {
             return
         }
 
-        // Fix interval of the watch GPS: every second normally, every few seconds while dimmed / screen off.
+        // Fix interval of the watch GPS: every second normally, every few seconds while dimmed / screen off
+        // (0 = no difference).
         val lowPower = !fullRate && (ambient || !uiVisible)
         val slowS = com.askew137.gcwatch.wear.ui.UiPrefs.ambientGpsSeconds(context)
-        val intervalMs = if (lowPower) slowS * 1_000L else 1_000L
+        val intervalMs = if (lowPower) slowS.coerceAtLeast(1) * 1_000L else 1_000L
         activeJob = scope.launch {
             @Suppress("MissingPermission")
             hardwareManager.locationFlow(intervalMs = intervalMs).collect { loc ->

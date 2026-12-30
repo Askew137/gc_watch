@@ -15,8 +15,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,22 +72,32 @@ object AppUpdater {
     private fun text(@StringRes id: Int, vararg args: Any): String =
         appContext?.getString(id, *args) ?: ""
 
+    /** Completed by the watch: null = it has the APK (or needs none), otherwise why it refused it. */
     @Volatile
-    private var watchAck: CompletableDeferred<Unit>? = null
+    private var watchAnswer: CompletableDeferred<String?>? = null
 
     @Volatile
     private var job: Job? = null
 
-    /** The watch could not reach the phone over Wi-Fi (reason inside); the phone then uses the slow channel. */
+    /** Reasons why the watch could not download over Wi-Fi, one per offer. */
     @Volatile
-    private var lanFailure: CompletableDeferred<String>? = null
+    private var lanFailures: Channel<String>? = null
 
     fun onWatchLanFailed(reason: String) {
-        lanFailure?.complete(reason)
+        lanFailures?.trySend(reason)
     }
 
     /** The watch gets this long without a single byte moving before the transfer is given up. */
     private const val STALL_MS = 30_000L
+
+    /** A closed watch app has to start first (over Bluetooth, on a slow watch). */
+    private const val WAKE_MS = 25_000L
+
+    /** Longer than the watch itself tries (MapReceiver: up to 25 s for its Wi-Fi, then three connections). */
+    private const val CONTACT_MS = 60_000L
+
+    /** The first offer often only wakes the watch's Wi-Fi up. */
+    private const val OFFERS = 3
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -107,7 +121,12 @@ object AppUpdater {
 
     /** The watch confirmed that it received and stored the APK. */
     fun onWatchAck() {
-        watchAck?.complete(Unit)
+        watchAnswer?.complete(null)
+    }
+
+    /** The watch has the APK but will not use it. */
+    fun onWatchRejected(reason: String) {
+        watchAnswer?.complete(reason)
     }
 
     fun start(app: MobileApplication, info: UpdateInfo) {
@@ -140,9 +159,13 @@ object AppUpdater {
 
     private fun launch(app: MobileApplication, mobileUrl: String?, wearUrl: String?) {
         _state.value = State.Working(text(R.string.step_starting))
+        UpdateService.start(app)
         job = app.appScope.launch {
             try {
                 run(app, mobileUrl, wearUrl)
+            } catch (e: TimeoutCancellationException) {
+                // Also a CancellationException, but nobody cancelled: it used to leave "Waiting…" on the screen for good.
+                _state.value = State.Failed(friendly(e))
             } catch (e: CancellationException) {
                 throw e // cancel() already reset the state
             } catch (e: Exception) {
@@ -164,15 +187,23 @@ object AppUpdater {
         if (mobileUrl != null) {
             ApkInstaller.verifyUpdate(app, mobile)?.let { error(text(R.string.update_err_phone_rejected, it)) }
         }
+        var watchProblem: String? = null
         if (wearUrl != null) {
             val wearInfo = app.packageManager.getPackageArchiveInfo(wear.absolutePath, 0)
             if (wearInfo?.packageName != app.packageName) error(text(R.string.update_err_wrong_package))
-            _state.value = State.Working(text(R.string.step_sending_watch))
-            sendToWatch(app, wear)
+            try {
+                sendToWatch(app, wear, wearInfo.longVersionCode)
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive() // really cancelled (a timeout is not)
+                Timber.w(e, "The watch did not get the update")
+                // The phone need not stay behind as well; afterwards the home screen offers to align the versions.
+                if (mobileUrl == null) throw e
+                watchProblem = friendly(e)
+            }
         }
 
         if (mobileUrl != null) {
-            _state.value = State.AwaitingConfirmation
+            _state.value = watchProblem?.let { State.Failed(text(R.string.update_err_watch_only, it)) } ?: State.AwaitingConfirmation
             ApkInstaller.install(app, mobile)
         } else {
             _state.value = State.AwaitingWatchConfirmation
@@ -213,87 +244,116 @@ object AppUpdater {
         return when {
             "Channel closed" in m || e is IOException ->
                 text(R.string.update_err_interrupted, m)
-            e is kotlinx.coroutines.TimeoutCancellationException ->
+            e is TimeoutCancellationException ->
                 text(R.string.update_err_timeout)
             else -> m
         }
     }
 
-    /**
-     * Fast path: the phone serves the APK on its Wi-Fi address and the watch downloads it directly (the
-     * Data Layer channel moves only a few KB/s). Returns true when the watch confirmed the file; false when
-     * it could not reach the phone, so the caller falls back to the channel.
-     */
+    /** Why Wi-Fi did not work (shown while the slow Bluetooth path runs, and if that fails too). */
+    @Volatile private var lanWhyNot: String? = null
+
     private fun channelStepText(): String =
         lanWhyNot?.let { text(R.string.step_sending_watch_why, it) } ?: text(R.string.step_sending_watch_bt)
 
-    /** Why the last [viaLan] gave up (shown while the slow Bluetooth path runs). */
-    @Volatile private var lanWhyNot: String? = null
+    /** Returns once the watch has the APK (or already runs [versionCode] or newer); throws otherwise. */
+    private suspend fun sendToWatch(context: Context, apk: File, versionCode: Long) {
+        val node = Wearable.getNodeClient(context).connectedNodes.await().firstOrNull()
+            ?: error(text(R.string.update_err_not_connected))
 
-    private suspend fun viaLan(context: Context, apk: File, nodeId: String, ack: CompletableDeferred<Unit>): Boolean {
-        lanWhyNot = null
-        val lan = LanAddress.find(context) ?: run {
-            lanWhyNot = text(R.string.why_no_lan_address)
-            return false
-        }
-        val failure = CompletableDeferred<String>().also { lanFailure = it }
-        val token = LanAddress.token()
-        val server = MapHttpServer(apk, token)
+        // First only wake the watch app up, as sending a map does; the offer used to run out of time meanwhile.
+        _state.value = State.Working(text(R.string.step_waking_watch))
+        val running = WatchVersion.ask(context, node.id, WAKE_MS)
+        if (running != null && running.code >= versionCode) return
+
+        val answer = CompletableDeferred<String?>().also { watchAnswer = it }
         try {
-            val port = server.start()
-            val url = "http://$lan:$port/$token/wear.apk"
-            Wearable.getMessageClient(context).sendMessage(
-                nodeId, MessagePaths.UPDATE_HTTP_OFFER, "${apk.length()}|$url".toByteArray(Charsets.UTF_8),
-            ).await()
-            val total = apk.length().coerceAtLeast(1)
-            val began = SystemClock.elapsedRealtime()
-            _state.value = State.Working(text(R.string.step_sending_watch_wifi), 0)
-            while (!ack.isCompleted) {
-                delay(500)
-                if (failure.isCompleted) {
-                    Timber.i("Update over Wi-Fi not possible: %s", failure.getCompleted())
-                    lanWhyNot = failure.getCompleted()
-                    return false
-                }
-                val now = SystemClock.elapsedRealtime()
-                if (!server.contacted && now - began > 20_000) {
-                    Timber.i("The watch did not connect to the phone over Wi-Fi within 20 s")
-                    lanWhyNot = text(R.string.why_watch_no_connect)
-                    return false
-                }
-                val served = server.servedUpTo.get()
-                _state.value = State.Working(text(R.string.step_sending_watch_wifi), (served * 100 / total).toInt().coerceIn(0, 100))
-                val idle = System.nanoTime() / 1_000_000 - server.lastActivityMs.get()
-                if (server.contacted && served < total && idle > STALL_MS) {
-                    error(text(R.string.update_err_stall_wifi, (STALL_MS / 1000).toInt()))
-                }
-                if (now - began > 10 * 60_000L) error(text(R.string.update_err_confirm_timeout))
+            if (viaLan(context, apk, node.id, answer)) return
+            try {
+                viaChannel(context, apk, node.id, answer)
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                throw IllegalStateException(friendly(e) + lanWhyNot?.let { "\n" + text(R.string.update_err_wifi_reason, it) }.orEmpty(), e)
             }
-            return true
         } finally {
-            server.stop()
-            lanFailure = null
+            watchAnswer = null
         }
     }
 
-    private suspend fun sendToWatch(context: Context, apk: File) {
-        val nodes = Wearable.getNodeClient(context).connectedNodes.await()
-        val node = nodes.firstOrNull() ?: error(text(R.string.update_err_not_connected))
+    /** The watch's answer; a refusal is final, no other way of sending would help. */
+    private fun checkAnswer(refused: String?) {
+        if (refused != null) error(text(R.string.update_err_rejected, refused))
+    }
 
-        val ack = CompletableDeferred<Unit>().also { watchAck = it }
-        if (try { viaLan(context, apk, node.id, ack) } catch (e: CancellationException) { throw e }) {
-            watchAck = null
-            return
+    /**
+     * Fast path: the phone serves the APK on its Wi-Fi address and the watch downloads it directly (the
+     * Data Layer channel moves only a few KB/s). Returns true when the watch confirmed the file; false when
+     * it could not get it this way, so the caller falls back to the channel.
+     */
+    private suspend fun viaLan(context: Context, apk: File, nodeId: String, answer: CompletableDeferred<String?>): Boolean {
+        lanWhyNot = null
+        val (host, port) = LanAddress.endpoint(context) ?: run {
+            lanWhyNot = text(R.string.why_no_lan_address)
+            return false
         }
+        val failures = Channel<String>(Channel.UNLIMITED).also { lanFailures = it }
+        val token = LanAddress.token()
+        // One server for all offers: the watch may still get to an earlier one late.
+        val server = MapHttpServer(apk, token)
+        try {
+            val offer = "${apk.length()}|http://$host:${server.start(port)}/$token/wear.apk".toByteArray(Charsets.UTF_8)
+            for (attempt in 1..OFFERS) {
+                val step = if (attempt == 1) text(R.string.step_sending_watch_wifi) else text(R.string.step_sending_watch_wifi_again, attempt)
+                _state.value = State.Working(step, 0)
+                if (attempt > 1) delay(2_000)
+                while (failures.tryReceive().isSuccess) Unit // about the previous offer
+                server.resetProgress()
+                Wearable.getMessageClient(context).sendMessage(nodeId, MessagePaths.UPDATE_HTTP_OFFER, offer).await()
+                val why = awaitDownload(server, apk.length().coerceAtLeast(1), step, answer, failures) ?: return true
+                Timber.i("Update over Wi-Fi, offer %d: %s", attempt, why)
+                lanWhyNot = why
+                if (!server.contacted && why == text(R.string.why_watch_no_connect)) break // not a word from the watch
+            }
+            return false
+        } finally {
+            server.stop()
+            lanFailures = null
+        }
+    }
+
+    /** Follows one offer. Null when the watch confirmed the APK, otherwise why the offer came to nothing. */
+    private suspend fun awaitDownload(
+        server: MapHttpServer, total: Long, step: String, answer: CompletableDeferred<String?>, failures: Channel<String>,
+    ): String? {
+        val began = SystemClock.elapsedRealtime()
+        while (true) {
+            if (answer.isCompleted) {
+                checkAnswer(answer.await())
+                return null
+            }
+            failures.tryReceive().getOrNull()?.let { return it }
+            if (!server.contacted) {
+                if (SystemClock.elapsedRealtime() - began > CONTACT_MS) return text(R.string.why_watch_no_connect)
+            } else if (System.nanoTime() / 1_000_000 - server.lastActivityMs.get() > STALL_MS) {
+                return if (server.servedUpTo.get() < total) text(R.string.update_err_stall_wifi, (STALL_MS / 1000).toInt())
+                else text(R.string.update_err_confirm_timeout)
+            }
+            _state.value = State.Working(step, (server.servedUpTo.get() * 100 / total).toInt().coerceIn(0, 100))
+            delay(500)
+        }
+    }
+
+    /** Slow path: through the Data Layer channel (Bluetooth). */
+    private suspend fun viaChannel(context: Context, apk: File, nodeId: String, answer: CompletableDeferred<String?>) {
+        _state.value = State.Working(channelStepText(), 0)
         val channelClient = Wearable.getChannelClient(context)
         val channel = withTimeout(20_000) {
-            channelClient.openChannel(node.id, MessagePaths.CHANNEL_UPDATE_WEAR_APK).await()
+            channelClient.openChannel(nodeId, MessagePaths.CHANNEL_UPDATE_WEAR_APK).await()
         }
         val total = apk.length().coerceAtLeast(1)
         val lastProgress = AtomicLong(System.currentTimeMillis())
         val stalled = AtomicBoolean(false)
         val finished = AtomicBoolean(false)
-        _state.value = State.Working(channelStepText(), 0)
         try {
             coroutineScope {
                 // A blocked write cannot be interrupted, only ended by closing the channel: the
@@ -338,7 +398,7 @@ object AppUpdater {
                     finished.set(true)
                     // The watch answers once the file is stored; only then is it safe to close.
                     _state.value = State.Working(text(R.string.step_waiting_confirm))
-                    withTimeout(60_000) { ack.await() }
+                    checkAnswer(withTimeout(60_000) { answer.await() })
                 } catch (e: IOException) {
                     if (stalled.get()) {
                         error(text(R.string.update_err_stall, (STALL_MS / 1000).toInt()))
@@ -350,7 +410,6 @@ object AppUpdater {
                 }
             }
         } finally {
-            watchAck = null
             runCatching { withContext(NonCancellable) { withTimeout(2_000) { channelClient.close(channel).await() } } }
         }
     }

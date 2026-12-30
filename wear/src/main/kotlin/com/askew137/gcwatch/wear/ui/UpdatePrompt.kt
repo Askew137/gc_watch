@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
@@ -34,12 +36,18 @@ import java.io.File
 /**
  * Shown when the phone has sent a newer watch APK. Android needs a tap to confirm the
  * installation: this screen starts it, the system then asks for the final confirmation.
+ * The first time the wearer also has to switch on "Install unknown apps" for GC Watch, so the
+ * button leads to that system screen until it is on.
  */
 @Composable
 fun UpdatePrompt(context: Context, apk: File, onLater: () -> Unit) {
-    var hint by remember { mutableStateOf<String?>(null) }
-    val allowHint = stringResource(R.string.update_allow_hint, context.packageName)
-    val failedHint = { msg: String? -> context.getString(R.string.update_failed, msg) }
+    var allowed by remember { mutableStateOf(ApkInstaller.canInstall(context)) }
+    LifecycleResumeEffect(Unit) {
+        allowed = ApkInstaller.canInstall(context) // back from the settings
+        onPauseOrDispose { }
+    }
+    var noSettings by remember { mutableStateOf(false) }
+    val failure by ApkInstaller.failure.collectAsStateWithLifecycle()
 
     Box(
         modifier = Modifier.fillMaxSize().background(Color.Black),
@@ -59,20 +67,33 @@ fun UpdatePrompt(context: Context, apk: File, onLater: () -> Unit) {
                 color = MaterialTheme.colors.primary,
                 textAlign = TextAlign.Center,
             )
+            Text(
+                when {
+                    allowed -> stringResource(R.string.update_ask_hint)
+                    noSettings -> stringResource(R.string.update_allow_hint, context.packageName)
+                    else -> stringResource(R.string.update_allow_how)
+                },
+                fontSize = 11.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp),
+            )
             Chip(
                 onClick = {
-                    if (!ApkInstaller.canInstall(context)) {
-                        hint = allowHint
+                    if (!allowed) {
+                        try {
+                            context.startActivity(ApkInstaller.permissionSettingsIntent(context))
+                        } catch (e: Exception) {
+                            Timber.w(e, "The watch has no such settings screen")
+                            noSettings = true
+                        }
                     } else {
                         try {
                             ApkInstaller.install(context, apk)
                         } catch (e: Exception) {
                             Timber.e(e, "Could not start the update")
-                            hint = failedHint(e.message)
+                            ApkInstaller.failure.value = e.message ?: e.javaClass.simpleName
                         }
                     }
                 },
-                label = { Text(stringResource(R.string.update_install), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                label = { Text(stringResource(if (allowed) R.string.update_install else R.string.update_allow), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
@@ -82,8 +103,11 @@ fun UpdatePrompt(context: Context, apk: File, onLater: () -> Unit) {
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
-            hint?.let {
-                Text(it, fontSize = 9.sp, color = Color.Gray, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            failure?.let {
+                Text(
+                    stringResource(R.string.update_failed, it),
+                    fontSize = 10.sp, color = MaterialTheme.colors.error, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
     }

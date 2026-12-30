@@ -78,7 +78,7 @@ fun BottomMenuSheet(
     onReactionChange: (com.askew137.gcwatch.wear.ui.HeadingReaction) -> Unit,
     ambientGpsSeconds: Int,
     onAmbientGpsSecondsChange: (Int) -> Unit,
-    serviceTimeoutHours: Int,
+    serviceTimeoutMinutes: Int,
     onServiceTimeoutChange: (Int) -> Unit,
     onMapSelectionChange: (List<File>, Boolean) -> Unit,
     onDeleteMaps: (List<File>) -> Unit,
@@ -151,7 +151,7 @@ fun BottomMenuSheet(
                     onReactionChange = onReactionChange,
                     ambientGpsSeconds = ambientGpsSeconds,
                     onAmbientGpsSecondsChange = onAmbientGpsSecondsChange,
-                    serviceTimeoutHours = serviceTimeoutHours,
+                    serviceTimeoutMinutes = serviceTimeoutMinutes,
                     onServiceTimeoutChange = onServiceTimeoutChange,
                 )
             }
@@ -427,7 +427,7 @@ private fun OstatniTab(
     onReactionChange: (com.askew137.gcwatch.wear.ui.HeadingReaction) -> Unit,
     ambientGpsSeconds: Int,
     onAmbientGpsSecondsChange: (Int) -> Unit,
-    serviceTimeoutHours: Int,
+    serviceTimeoutMinutes: Int,
     onServiceTimeoutChange: (Int) -> Unit,
 ) {
     Column(
@@ -486,11 +486,15 @@ private fun OstatniTab(
             steps = 1,
         )
         Spacer(Modifier.height(6.dp))
-        // GPS interval while ambient: 5 s .. 60 s.
+        // GPS interval while ambient: 0 s (nonstop) .. 60 s.
         val minS = com.askew137.gcwatch.wear.ui.UiPrefs.AMBIENT_GPS_MIN_S
         val maxS = com.askew137.gcwatch.wear.ui.UiPrefs.AMBIENT_GPS_MAX_S
         val stepS = com.askew137.gcwatch.wear.ui.UiPrefs.AMBIENT_GPS_STEP_S
-        Text(stringResource(R.string.ambient_gps_label, ambientGpsSeconds), fontSize = 11.sp, color = Color.White)
+        Text(
+            if (ambientGpsSeconds == 0) stringResource(R.string.ambient_gps_nonstop)
+            else stringResource(R.string.ambient_gps_label, ambientGpsSeconds),
+            fontSize = 11.sp, color = Color.White, textAlign = TextAlign.Center,
+        )
         InlineSlider(
             value = ambientGpsSeconds.toFloat(),
             onValueChange = { onAmbientGpsSecondsChange((Math.round(it / stepS) * stepS).coerceIn(minS, maxS)) },
@@ -501,11 +505,14 @@ private fun OstatniTab(
         )
         Spacer(Modifier.height(6.dp))
         // How long the navigation service (GPS in the background) may run with the app not opened.
-        val choices = com.askew137.gcwatch.wear.ui.UiPrefs.SERVICE_TIMEOUT_CHOICES_H
-        val idx = choices.indexOf(serviceTimeoutHours).coerceAtLeast(0)
+        val choices = com.askew137.gcwatch.wear.ui.UiPrefs.SERVICE_TIMEOUT_CHOICES_MIN
+        val idx = choices.indexOf(serviceTimeoutMinutes).coerceAtLeast(0)
         Text(
-            if (serviceTimeoutHours == 0) stringResource(R.string.service_unlimited)
-            else stringResource(R.string.service_timeout_label, serviceTimeoutHours),
+            when (serviceTimeoutMinutes) {
+                0 -> stringResource(R.string.service_unlimited)
+                30 -> stringResource(R.string.service_timeout_half_hour)
+                else -> stringResource(R.string.service_timeout_label, serviceTimeoutMinutes / 60)
+            },
             fontSize = 11.sp, color = Color.White,
         )
         InlineSlider(
@@ -557,7 +564,7 @@ private fun OstatniTab(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.version_label, com.askew137.gcwatch.wear.BuildConfig.VERSION_NAME, com.askew137.gcwatch.wear.BuildConfig.VERSION_CODE),
+            stringResource(R.string.version_label, com.askew137.gcwatch.wear.BuildConfig.VERSION_NAME),
             fontSize = 10.sp,
             color = Color.Gray,
         )

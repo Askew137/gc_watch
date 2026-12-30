@@ -3,10 +3,15 @@ package com.askew137.gcwatch.mobile.update
 import android.content.Context
 import com.askew137.gcwatch.core.communication.MessagePaths
 import com.google.android.gms.wearable.Wearable
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
@@ -35,8 +40,7 @@ object WatchVersion {
      */
     val deviceName: StateFlow<String?> = _deviceName.asStateFlow()
 
-    @Volatile
-    private var pending: CompletableDeferred<State.Known>? = null
+    private val answers = MutableSharedFlow<State.Known>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Called by MobileMessageService with the watch's `"<code>|<name>[|<device name>]"` answer. */
     fun onResult(payload: ByteArray) {
@@ -46,7 +50,17 @@ object WatchVersion {
         known.deviceName.takeIf { it.isNotBlank() }?.let { _deviceName.value = it }
         // Also applies to a late answer after refresh() already gave up waiting.
         _state.value = known
-        pending?.complete(known)
+        answers.tryEmit(known)
+    }
+
+    /**
+     * Asks the watch [nodeId] and waits for the answer; null when none came in [timeoutMs]. The message also
+     * starts the app on the watch if it is not running.
+     */
+    suspend fun ask(context: Context, nodeId: String, timeoutMs: Long): State.Known? = coroutineScope {
+        val answer = async(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(timeoutMs) { answers.first() } }
+        Wearable.getMessageClient(context).sendMessage(nodeId, MessagePaths.VERSION_REQUEST, ByteArray(0)).await()
+        answer.await()
     }
 
     suspend fun refresh(context: Context) {
@@ -57,18 +71,13 @@ object WatchVersion {
                 return
             }
             _state.value = State.Unknown
-            val answer = CompletableDeferred<State.Known>().also { pending = it }
-            Wearable.getMessageClient(context)
-                .sendMessage(node.id, MessagePaths.VERSION_REQUEST, ByteArray(0)).await()
             // Generous: a cold start of the watch app over Bluetooth can take a few seconds.
-            if (withTimeoutOrNull(15_000) { answer.await() } == null && _state.value !is State.Known) {
+            if (ask(context, node.id, 15_000) == null && _state.value !is State.Known) {
                 _state.value = State.NoAnswer
             }
         } catch (e: Exception) {
             Timber.w(e, "Could not ask the watch for its version")
             _state.value = State.Unknown
-        } finally {
-            pending = null
         }
     }
 }

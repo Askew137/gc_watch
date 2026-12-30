@@ -110,7 +110,7 @@ fun MapScreen(
     }
     var reaction by remember { mutableStateOf(UiPrefs.reaction(context)) }
     var ambientGpsSeconds by remember { mutableStateOf(UiPrefs.ambientGpsSeconds(context)) }
-    var serviceTimeoutHours by remember { mutableStateOf(UiPrefs.serviceTimeoutHours(context)) }
+    var serviceTimeoutMinutes by remember { mutableStateOf(UiPrefs.serviceTimeoutMinutes(context)) }
 
     // ROUTE without a route (e.g. cleared) falls back to the air line.
     val effectiveLineMode =
@@ -370,10 +370,10 @@ fun MapScreen(
                     ambientGpsSeconds = it
                     UiPrefs.setAmbientGpsSeconds(context, it)
                 },
-                serviceTimeoutHours = serviceTimeoutHours,
+                serviceTimeoutMinutes = serviceTimeoutMinutes,
                 onServiceTimeoutChange = {
-                    serviceTimeoutHours = it
-                    UiPrefs.setServiceTimeoutHours(context, it)
+                    serviceTimeoutMinutes = it
+                    UiPrefs.setServiceTimeoutMinutes(context, it)
                 },
                 onDeleteMaps = { files ->
                     files.forEach { f ->

@@ -20,6 +20,13 @@ object LanAddress {
         return hotspotAddress()
     }
 
+    /** Host and port to offer the watch: [find] with any free port (0), or the emulator test address. */
+    fun endpoint(context: Context): Pair<String, Int>? {
+        val test = com.askew137.gcwatch.mobile.BuildConfig.LAN_TEST_HOST
+        if (test.isNotEmpty()) return test.substringBefore(':') to (test.substringAfter(':', "0").toIntOrNull() ?: 0)
+        return find(context)?.let { it to 0 }
+    }
+
     /**
      * The phone is the hotspot (the watch joined the phone's own Wi-Fi): then the phone is not a Wi-Fi *client*, so
      * there is no Wi-Fi network above, but the access-point interface (ap0, swlan0, wlan1, ...) holds a private
