@@ -1,0 +1,44 @@
+package com.askew137.gcwatch.wear.map
+
+import androidx.annotation.StringRes
+import com.askew137.gcwatch.wear.R
+
+/**
+ * Looks of the day map; night mode has its own theme and ignores them. [tint] recolours the style
+ * before it is drawn, so it costs nothing per frame; icons and area patterns are images and keep theirs.
+ */
+enum class MapLook(@StringRes val labelRes: Int, val tint: ((Int) -> Int)? = null) {
+    /** The library's OSMARENDER style as it is. */
+    CLASSIC(R.string.map_look_classic),
+    /** The library's other built-in style (DEFAULT). */
+    LIGHT(R.string.map_look_light),
+    /** Warm, like a printed hiking map. */
+    PAPER(R.string.map_look_paper, MapTint::warm),
+    /** Nearly grey, so that trail marks, contours and the route stand out. */
+    MUTED(R.string.map_look_muted, MapTint::muted),
+}
+
+object MapTint {
+
+    /** `#rrggbb` or `#aarrggbb` as an attribute value; the alpha is kept. */
+    private val COLOR = Regex("\"#([0-9a-fA-F]{2})?([0-9a-fA-F]{6})\"")
+
+    fun recolor(theme: String, tint: (Int) -> Int): String = COLOR.replace(theme) { match ->
+        val rgb = tint(match.groupValues[2].toInt(16)) and 0xFFFFFF
+        "\"#${match.groupValues[1]}${rgb.toString(16).padStart(6, '0')}\""
+    }
+
+    fun warm(rgb: Int): Int = map(rgb) { r, g, b -> Triple(r.toDouble(), g * 0.94, b * 0.80) }
+
+    fun muted(rgb: Int): Int = map(rgb) { r, g, b ->
+        val grey = 0.299 * r + 0.587 * g + 0.114 * b
+        fun soften(c: Int) = (grey + (c - grey) * 0.25).let { it + (255 - it) * 0.12 }
+        Triple(soften(r), soften(g), soften(b))
+    }
+
+    private fun map(rgb: Int, f: (Int, Int, Int) -> Triple<Double, Double, Double>): Int {
+        val (r, g, b) = f(rgb shr 16 and 0xFF, rgb shr 8 and 0xFF, rgb and 0xFF)
+        fun clamp(c: Double) = c.toInt().coerceIn(0, 255)
+        return (clamp(r) shl 16) or (clamp(g) shl 8) or clamp(b)
+    }
+}

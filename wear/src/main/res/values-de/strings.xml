@@ -76,4 +76,11 @@
     <string name="gps_accuracy_unknown">GPS ± ? m</string>
     <string name="force_compass_label">Maximale Genauigkeit im Kompass erzwingen</string>
     <string name="force_compass_note">auch bei dunklem Display; mehr Akku</string>
+    <string name="trails_label">Höhenlinien und Wanderwege</string>
+    <string name="trails_note">aus OpenAndroMaps-Karten</string>
+    <string name="map_look">Kartenstil (Tag)</string>
+    <string name="map_look_classic">Klassisch</string>
+    <string name="map_look_light">Hell</string>
+    <string name="map_look_paper">Papier</string>
+    <string name="map_look_muted">Gedämpft</string>
 </resources>

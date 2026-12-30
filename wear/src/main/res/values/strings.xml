@@ -87,4 +87,11 @@
     <string name="gps_accuracy_unknown">GPS ± ? m</string>
     <string name="force_compass_label">Force maximum accuracy in compass mode</string>
     <string name="force_compass_note">also with the screen off; uses more battery</string>
+    <string name="trails_label">Contour lines and trails</string>
+    <string name="trails_note">from OpenAndroMaps maps</string>
+    <string name="map_look">Map look (day)</string>
+    <string name="map_look_classic">Classic</string>
+    <string name="map_look_light">Light</string>
+    <string name="map_look_paper">Paper</string>
+    <string name="map_look_muted">Muted</string>
 </resources>

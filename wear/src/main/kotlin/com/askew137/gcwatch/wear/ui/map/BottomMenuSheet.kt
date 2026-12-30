@@ -2,6 +2,7 @@ package com.askew137.gcwatch.wear.ui.map
 
 import androidx.compose.ui.res.stringResource
 import com.askew137.gcwatch.wear.R
+import com.askew137.gcwatch.wear.map.MapLook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,6 +67,10 @@ fun BottomMenuSheet(
     availableMaps: List<File>,
     selectedMaps: List<File>,
     automaticMapSelection: Boolean,
+    showTrails: Boolean,
+    onShowTrailsChange: (Boolean) -> Unit,
+    mapLook: MapLook,
+    onMapLookChange: (MapLook) -> Unit,
     onConfigChange: (AppConfig) -> Unit,
     reaction: com.askew137.gcwatch.wear.ui.HeadingReaction,
     onReactionChange: (com.askew137.gcwatch.wear.ui.HeadingReaction) -> Unit,
@@ -125,10 +130,14 @@ fun BottomMenuSheet(
                     availableMaps = availableMaps,
                     selectedMaps = selectedMaps,
                     automatic = automaticMapSelection,
+                    showTrails = showTrails,
+                    onShowTrailsChange = onShowTrailsChange,
                     onSelectionChange = onMapSelectionChange,
                     onDelete = onDeleteMaps,
                 )
                 1 -> GivenThemeTab(
+                    mapLook = mapLook,
+                    onMapLookChange = onMapLookChange,
                     config = config,
                     onConfigChange = onConfigChange,
                 )
@@ -155,6 +164,8 @@ private fun MapyTab(
     availableMaps: List<File>,
     selectedMaps: List<File>,
     automatic: Boolean,
+    showTrails: Boolean,
+    onShowTrailsChange: (Boolean) -> Unit,
     onSelectionChange: (List<File>, Boolean) -> Unit,
     onDelete: (List<File>) -> Unit,
 ) {
@@ -169,6 +180,19 @@ private fun MapyTab(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.verticalScroll(rememberScrollState()),
     ) {
+        ToggleChip(
+            checked = showTrails,
+            onCheckedChange = onShowTrailsChange,
+            label = { Text(stringResource(R.string.trails_label), fontSize = 11.sp, maxLines = 2) },
+            secondaryLabel = { Text(stringResource(R.string.trails_note), fontSize = 9.sp, color = Color.Gray, maxLines = 2) },
+            toggleControl = { Switch(checked = showTrails) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ToggleChipDefaults.toggleChipColors(
+                checkedStartBackgroundColor = Color.Transparent,
+                checkedEndBackgroundColor = Color.Transparent,
+            ),
+        )
+        Spacer(Modifier.height(4.dp))
         ToggleChip(
             checked = automatic,
             onCheckedChange = { onSelectionChange(selectedMaps, it) },
@@ -269,6 +293,8 @@ private fun formatSize(bytes: Long): String =
 
 @Composable
 private fun GivenThemeTab(
+    mapLook: MapLook,
+    onMapLookChange: (MapLook) -> Unit,
     config: AppConfig,
     onConfigChange: (AppConfig) -> Unit,
 ) {
@@ -321,6 +347,36 @@ private fun GivenThemeTab(
                     ),
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.map_look), fontSize = 10.sp, color = Color.Gray)
+        Spacer(Modifier.height(4.dp))
+        MapLook.entries.chunked(2).forEach { rowLooks ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(vertical = 3.dp),
+            ) {
+                rowLooks.forEach { look ->
+                    Chip(
+                        onClick = { onMapLookChange(look) },
+                        label = {
+                            Text(
+                                text = stringResource(look.labelRes),
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        },
+                        colors = ChipDefaults.chipColors(
+                            backgroundColor = if (mapLook == look)
+                                MaterialTheme.colors.primary.copy(alpha = 0.3f)
+                            else Color.DarkGray,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

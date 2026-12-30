@@ -2,6 +2,7 @@ package com.askew137.gcwatch.wear.ui
 
 import androidx.annotation.StringRes
 import com.askew137.gcwatch.wear.R
+import com.askew137.gcwatch.wear.map.MapLook
 import android.content.Context
 import android.hardware.SensorManager
 
@@ -28,6 +29,8 @@ object UiPrefs {
     private const val KEY_SERVICE_TIMEOUT_H = "service_timeout_hours"
     private const val KEY_SHOW_CARDINALS = "show_cardinals"
     private const val KEY_FORCE_COMPASS = "force_compass_accuracy"
+    private const val KEY_SHOW_TRAILS = "show_trails"
+    private const val KEY_MAP_LOOK = "map_look"
 
     /** Choices of "stop the navigation service after ... hours without opening the app"; 0 = never. */
     val SERVICE_TIMEOUT_CHOICES_H = listOf(1, 2, 3, 4, 6, 8, 12, 0)
@@ -63,6 +66,20 @@ object UiPrefs {
 
     fun setShowCardinals(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHOW_CARDINALS, on).apply()
+    }
+
+    /** Contour lines and marked trails on the map; off by default. */
+    fun showTrails(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_TRAILS, false)
+
+    fun setShowTrails(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOW_TRAILS, on).apply()
+    }
+
+    fun mapLook(context: Context): MapLook =
+        MapLook.entries.firstOrNull { it.name == prefs(context).getString(KEY_MAP_LOOK, null) } ?: MapLook.CLASSIC
+
+    fun setMapLook(context: Context, value: MapLook) {
+        prefs(context).edit().putString(KEY_MAP_LOOK, value.name).apply()
     }
 
     /** Compass mode at full rate also with the display off (see CompassFullRate); off by default. */

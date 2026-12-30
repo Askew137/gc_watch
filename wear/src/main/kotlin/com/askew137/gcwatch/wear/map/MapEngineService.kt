@@ -48,6 +48,8 @@ class MapEngineService(private val context: Context) {
     private var multiStore: MultiMapDataStore? = null
     private var renderer: DatabaseRenderer? = null
     private var currentThemeMode: ThemeMode = ThemeMode.NORMAL
+    private var trails = false
+    private var look = MapLook.CLASSIC
 
     // Dynamic tile cache
     private val tileCacheSizeBytes: Long =
@@ -100,6 +102,22 @@ class MapEngineService(private val context: Context) {
         invalidateTiles()
     }
 
+    /** Contour lines and marked trails on or off (see [TrailOverlay]). */
+    fun setTrails(on: Boolean) {
+        if (on == trails) return
+        trails = on
+        tileCache.purge()
+        invalidateTiles()
+    }
+
+    /** Look of the day map. */
+    fun setLook(value: MapLook) {
+        if (value == look) return
+        look = value
+        tileCache.purge()
+        invalidateTiles()
+    }
+
     /**
      * Render a single tile synchronously.
      * Returns null if no map data is loaded or tile is out of range.
@@ -110,7 +128,7 @@ class MapEngineService(private val context: Context) {
 
         return try {
             val tile = Tile(tileX.toInt(), tileY.toInt(), zoom, TILE_SIZE)
-            val renderTheme = resolveTheme(currentThemeMode)
+            val renderTheme = resolveTheme(Style(currentThemeMode == ThemeMode.NIGHT_RED, look, trails))
             val job = RendererJob(tile, store, renderTheme, displayModel, MAP_TEXT_SCALE, false, false)
             val tileBitmap: TileBitmap? = rend.executeJob(job)
             tileBitmap?.let { AndroidGraphicFactory.getBitmap(it) }
@@ -184,16 +202,28 @@ class MapEngineService(private val context: Context) {
         tilesVersion++
     }
 
-    private val themeCache = mutableMapOf<ThemeMode, RenderThemeFuture>()
+    private data class Style(val night: Boolean, val look: MapLook, val trails: Boolean)
 
-    private fun resolveTheme(mode: ThemeMode): RenderThemeFuture =
-        themeCache.getOrPut(mode) {
-            val xml: XmlRenderTheme = when (mode) {
-                ThemeMode.NIGHT_RED -> StreamRenderTheme("", context.assets.open("themes/night_theme.xml"))
-                ThemeMode.NORMAL -> InternalRenderTheme.OSMARENDER
+    private val themeCache = mutableMapOf<Style, RenderThemeFuture>()
+
+    private fun resolveTheme(wanted: Style): RenderThemeFuture {
+        // Night mode looks the same whatever the day look is.
+        val style = if (wanted.night) wanted.copy(look = MapLook.CLASSIC) else wanted
+        return themeCache.getOrPut(style) {
+            val plain: XmlRenderTheme = when {
+                style.night -> StreamRenderTheme("", context.assets.open("themes/night_theme.xml"))
+                style.look == MapLook.LIGHT -> InternalRenderTheme.DEFAULT
+                else -> InternalRenderTheme.OSMARENDER
+            }
+            val tint = style.look.tint
+            val xml = if (tint == null && !style.trails) plain else OverlayRenderTheme(plain) { source ->
+                // Tint first: trail marks and contours keep their own colours.
+                val tinted = if (tint != null) MapTint.recolor(source, tint) else source
+                if (style.trails) TrailOverlay.apply(tinted, style.night) else tinted
             }
             RenderThemeFuture(graphicFactory, xml, displayModel).also { Thread(it).start() }
         }
+    }
 
     fun destroy() {
         multiStore?.close()

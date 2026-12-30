@@ -187,6 +187,16 @@ fun MapScreen(
         mapEngine.applyThemeMode(config.themeMode)
         mapsVersion++
     }
+    var mapLook by remember { mutableStateOf(UiPrefs.mapLook(context)) }
+    LaunchedEffect(mapLook) {
+        mapEngine.setLook(mapLook)
+        mapsVersion++
+    }
+    var showTrails by remember { mutableStateOf(UiPrefs.showTrails(context)) }
+    LaunchedEffect(showTrails) {
+        mapEngine.setTrails(showTrails)
+        mapsVersion++
+    }
 
     val rotaryFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { rotaryFocus.requestFocus() }
@@ -338,6 +348,16 @@ fun MapScreen(
                 availableMaps = availableMaps,
                 selectedMaps = selectedMaps,
                 automaticMapSelection = automaticMapSelection,
+                mapLook = mapLook,
+                onMapLookChange = {
+                    mapLook = it
+                    UiPrefs.setMapLook(context, it)
+                },
+                showTrails = showTrails,
+                onShowTrailsChange = {
+                    showTrails = it
+                    UiPrefs.setShowTrails(context, it)
+                },
                 onConfigChange = onConfigChange,
                 reaction = reaction,
                 onReactionChange = {
