@@ -2,14 +2,21 @@ package com.askew137.gcwatch.wear.ui.map
 
 import androidx.compose.ui.res.stringResource
 import com.askew137.gcwatch.wear.R
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -21,11 +28,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import com.askew137.gcwatch.wear.ui.compass.CompassViewModel
+import com.askew137.gcwatch.wear.ui.compass.formatDistance
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +44,7 @@ import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.Text
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.askew137.gcwatch.wear.navigation.TargetLineMode
@@ -40,6 +52,8 @@ import com.askew137.gcwatch.wear.ui.components.IconButton
 import androidx.wear.compose.material.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.automirrored.rounded.CallMade
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Explore
@@ -57,15 +71,19 @@ import com.askew137.gcwatch.wear.gnss.GnssRepository
 import com.askew137.gcwatch.wear.gnss.WatchLocation
 import com.askew137.gcwatch.wear.map.AutoMapSelector
 import com.askew137.gcwatch.wear.map.MapEngineService
+import com.askew137.gcwatch.wear.map.MapPoi
+import com.askew137.gcwatch.wear.map.PoiNames
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.focus.FocusRequester
 import timber.log.Timber
 import com.askew137.gcwatch.wear.WearApplication
 import com.askew137.gcwatch.wear.ui.UiPrefs
+import com.askew137.gcwatch.wear.ui.distanceTo
 import java.io.File
 
 /**
@@ -93,6 +111,8 @@ fun MapScreen(
     onNavigateToCompass: () -> Unit,
     onConfigChange: (AppConfig) -> Unit,
     onCycleLineMode: () -> TargetLineMode?,
+    onSetTarget: (Waypoint) -> Unit,
+    onClearTarget: () -> Unit,
 ) {
     val zoom by mapViewModel.zoom.collectAsStateWithLifecycle()
     val rotationDeg by mapViewModel.mapRotationDeg.collectAsStateWithLifecycle()
@@ -198,6 +218,22 @@ fun MapScreen(
         mapsVersion++
     }
 
+    var showHouseNumbers by remember { mutableStateOf(UiPrefs.showHouseNumbers(context)) }
+    var hiddenPois by remember { mutableStateOf(UiPrefs.hiddenPois(context)) }
+    LaunchedEffect(showHouseNumbers, hiddenPois) {
+        mapEngine.setDetail(showHouseNumbers, hiddenPois)
+        mapsVersion++
+    }
+
+    // The place picked by a tap (an icon, the target) or a long press (any point). Its card stays until back
+    // or a tap elsewhere, and sits in the half of the screen where it does not cover the place.
+    val poiNames = remember { PoiNames(context) }
+    var picked by remember { mutableStateOf<MapPoi?>(null) }
+    var cardAtTop by remember { mutableStateOf(false) }
+    val targetNow by androidx.compose.runtime.rememberUpdatedState(activeTarget)
+    val haptics = LocalHapticFeedback.current
+    BackHandler(enabled = picked != null) { picked = null }
+
     val rotaryFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { rotaryFocus.requestFocus() }
 
@@ -226,8 +262,37 @@ fun MapScreen(
             target = activeTarget,
             lineMode = effectiveLineMode,
             accentColor = accentColor,
+            picked = picked?.let { LatLon(it.lat, it.lon) },
+            pickedIcon = picked?.icon,
             modifier = Modifier
                 .fillMaxSize()
+                .pointerInput(Unit) {
+                    fun under(at: Offset) =
+                        pointUnder(viewCenterNow, at.x, at.y, size.width, size.height, zoomNow.toInt(), rotationNow)
+                    detectTapGestures(
+                        onLongPress = { press ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val point = under(press)
+                            cardAtTop = press.y > size.height * 0.5f
+                            picked = MapPoi(point.lat, point.lon)
+                        },
+                        onTap = { tap ->
+                            val point = under(tap)
+                            val zoomLevel = zoomNow.toInt()
+                            val reach = 22.dp.toPx()
+                            val atTop = tap.y > size.height * 0.5f
+                            val target = targetNow?.takeIf {
+                                pixelsBetween(point, LatLon(it.lat, it.lon), zoomLevel) <= reach
+                            }
+                            scope.launch {
+                                val found = if (target != null) MapPoi(target.lat, target.lon, name = target.label.ifBlank { target.code }.ifBlank { null })
+                                else mapEngine.poiAt(point.lat, point.lon, zoomLevel, reach)
+                                cardAtTop = atTop
+                                picked = found
+                            }
+                        },
+                    )
+                }
                 .pointerInput(Unit) {
                     detectDragGestures { change, drag ->
                         change.consume()
@@ -341,6 +406,33 @@ fun MapScreen(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
         )
 
+        picked?.let { place ->
+            val isTarget = activeTarget != null && activeTarget.lat == place.lat && activeTarget.lon == place.lon
+            val type = poiNames.of(place.kinds)
+            val fallback = stringResource(if (isTarget) R.string.pick_target else R.string.pick_point)
+            val distance = location?.let { formatDistance(distanceTo(it.lat, it.lon, place.lat, place.lon), config.units) }
+            PickedCard(
+                title = place.name ?: type ?: fallback,
+                details = listOfNotNull(type.takeIf { place.name != null }, place.elevation?.let { "▲ $it m" }, distance)
+                    .joinToString(" · "),
+                isTarget = isTarget,
+                accentColor = accentColor,
+                onAction = {
+                    if (isTarget) {
+                        onClearTarget()
+                        lineHint = context.getString(R.string.target_cleared)
+                    } else {
+                        val label = place.name ?: type ?: fallback
+                        onSetTarget(Waypoint(place.lat, place.lon, label = label))
+                        lineHint = context.getString(R.string.target_set, label)
+                    }
+                    picked = null
+                },
+                modifier = if (cardAtTop) Modifier.align(Alignment.TopCenter).padding(top = 50.dp)
+                else Modifier.align(Alignment.BottomCenter).padding(bottom = 44.dp),
+            )
+        }
+
         // ── Bottom sheet overlay ─────────────────────────────────────────────
         if (showMenu) {
             BottomMenuSheet(
@@ -353,6 +445,17 @@ fun MapScreen(
                 onMapLookChange = {
                     mapLook = it
                     UiPrefs.setMapLook(context, it)
+                },
+                showHouseNumbers = showHouseNumbers,
+                onShowHouseNumbersChange = {
+                    showHouseNumbers = it
+                    UiPrefs.setShowHouseNumbers(context, it)
+                },
+                hiddenPois = hiddenPois,
+                onHiddenPoisChange = {
+                    hiddenPois = it
+                    picked = null
+                    UiPrefs.setHiddenPois(context, it)
                 },
                 showTrails = showTrails,
                 onShowTrailsChange = {
@@ -396,6 +499,48 @@ fun MapScreen(
     }
 }
 
+/** What was picked on the map, with one button: navigate there, or stop navigating when it is the target. */
+@Composable
+private fun PickedCard(
+    title: String,
+    details: String,
+    isTarget: Boolean,
+    accentColor: Color,
+    onAction: () -> Unit,
+    modifier: Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .widthIn(max = 156.dp)
+            .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
+            .pointerInput(Unit) { detectTapGestures { } } // a tap on the card is not a tap on the map
+            .padding(start = 12.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(title, fontSize = 12.sp, lineHeight = 14.sp, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (details.isNotEmpty()) {
+                Text(details, fontSize = 10.sp, lineHeight = 12.sp, color = Color.LightGray, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(36.dp)
+                .background(if (isTarget) Color(0xFFB71C1C) else accentColor, CircleShape)
+                .clickable(onClick = onAction),
+        ) {
+            Icon(
+                if (isTarget) Icons.Rounded.Close else Icons.Rounded.Directions,
+                contentDescription = stringResource(if (isTarget) R.string.cd_clear_target else R.string.cd_navigate_here),
+                modifier = Modifier.size(22.dp),
+                tint = if (isTarget) Color.White else Color.Black,
+            )
+        }
+    }
+}
+
 @Composable
 private fun BoxScope.EdgeIconButton(
     onClick: () -> Unit,
@@ -415,4 +560,4 @@ private fun BoxScope.EdgeIconButton(
 /** "Route · 1.2 km": the label after switching to the computed route. */
 private fun routeHint(context: android.content.Context, route: com.askew137.gcwatch.core.model.ComputedRoute?, units: com.askew137.gcwatch.core.model.Units): String =
     if (route == null) context.getString(R.string.line_route)
-    else context.getString(R.string.line_route_length, com.askew137.gcwatch.wear.ui.compass.formatDistance(route.totalDistanceM, units))
+    else context.getString(R.string.line_route_length, formatDistance(route.totalDistanceM, units))

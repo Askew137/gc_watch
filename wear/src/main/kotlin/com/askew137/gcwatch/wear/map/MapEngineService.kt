@@ -11,21 +11,28 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.askew137.gcwatch.core.model.ThemeMode
 import org.mapsforge.core.graphics.TileBitmap
 import org.mapsforge.core.model.Tile
+import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.datastore.MultiMapDataStore
+import org.mapsforge.map.layer.renderer.CanvasRasterer
 import org.mapsforge.map.layer.renderer.DatabaseRenderer
+import org.mapsforge.map.layer.renderer.PolylineContainer
 import org.mapsforge.map.layer.renderer.RendererJob
 import org.mapsforge.map.model.DisplayModel
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.StreamRenderTheme
 import org.mapsforge.map.rendertheme.rule.RenderThemeFuture
 import org.mapsforge.map.rendertheme.InternalRenderTheme
+import org.mapsforge.map.rendertheme.RenderContext
 import org.mapsforge.map.rendertheme.XmlRenderTheme
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.hypot
 
 private const val TILE_SIZE = 256
 
@@ -45,11 +52,13 @@ class MapEngineService(private val context: Context) {
     private val graphicFactory = AndroidGraphicFactory.INSTANCE
     private val displayModel = DisplayModel()
 
-    private var multiStore: MultiMapDataStore? = null
-    private var renderer: DatabaseRenderer? = null
+    private var multiStore: QuietMapStore? = null
+    @Volatile private var renderer: DatabaseRenderer? = null
     private var currentThemeMode: ThemeMode = ThemeMode.NORMAL
     private var trails = false
     private var look = MapLook.CLASSIC
+    private var houseNumbers = false
+    private var hiddenPois = emptySet<PoiGroup>()
 
     // Dynamic tile cache
     private val tileCacheSizeBytes: Long =
@@ -88,34 +97,53 @@ class MapEngineService(private val context: Context) {
                 Timber.e(e, "MapEngineService: failed to open map file %s", file.name)
             }
         }
-        multiStore = store
+        val quietStore = QuietMapStore(store).also { it.hidden = hiddenPois }
+        multiStore = quietStore
 
-        renderer = DatabaseRenderer(store, graphicFactory, tileCache, null, true, true, null)
+        renderer = newRenderer(quietStore)
         Timber.d("MapEngineService: loaded %d map file(s)", files.size)
+    }
+
+    private fun newRenderer(store: QuietMapStore) =
+        DatabaseRenderer(store, graphicFactory, tileCache, null, true, true, null)
+
+    /**
+     * Draws everything again after a change of style. With a new renderer: the old one remembers the labels
+     * and icons that reach over tile edges, and would leave cut-off pieces of the previous style there.
+     */
+    private fun restyle() {
+        tileCache.purge()
+        renderer = multiStore?.let { newRenderer(it) }
+        invalidateTiles()
     }
 
     /** Update render theme when theme mode changes. */
     fun applyThemeMode(themeMode: ThemeMode) {
         currentThemeMode = themeMode
-        // Renderer re-reads theme per job; just invalidate cache so tiles are re-rendered
-        tileCache.purge()
-        invalidateTiles()
+        restyle()
     }
 
     /** Contour lines and marked trails on or off (see [TrailOverlay]). */
     fun setTrails(on: Boolean) {
         if (on == trails) return
         trails = on
-        tileCache.purge()
-        invalidateTiles()
+        restyle()
     }
 
     /** Look of the day map. */
     fun setLook(value: MapLook) {
         if (value == look) return
         look = value
-        tileCache.purge()
-        invalidateTiles()
+        restyle()
+    }
+
+    /** House numbers and groups of points of interest shown or left out (see [MapDetail]). */
+    fun setDetail(houseNumbers: Boolean, hiddenPois: Set<PoiGroup>) {
+        if (houseNumbers == this.houseNumbers && hiddenPois == this.hiddenPois) return
+        this.houseNumbers = houseNumbers
+        this.hiddenPois = hiddenPois
+        multiStore?.hidden = hiddenPois
+        restyle()
     }
 
     /**
@@ -127,10 +155,7 @@ class MapEngineService(private val context: Context) {
         val rend = renderer ?: return null
 
         return try {
-            val tile = Tile(tileX.toInt(), tileY.toInt(), zoom, TILE_SIZE)
-            val renderTheme = resolveTheme(Style(currentThemeMode == ThemeMode.NIGHT_RED, look, trails))
-            val job = RendererJob(tile, store, renderTheme, displayModel, MAP_TEXT_SCALE, false, false)
-            val tileBitmap: TileBitmap? = rend.executeJob(job)
+            val tileBitmap: TileBitmap? = rend.executeJob(jobFor(Tile(tileX.toInt(), tileY.toInt(), zoom, TILE_SIZE), store))
             tileBitmap?.let { AndroidGraphicFactory.getBitmap(it) }
         } catch (e: Exception) {
             Timber.e(e, "MapEngineService: renderTile failed (%d,%d,z%d)", tileX, tileY, zoom)
@@ -138,6 +163,60 @@ class MapEngineService(private val context: Context) {
         }
     }
 
+    private fun jobFor(tile: Tile, store: QuietMapStore): RendererJob {
+        val style = Style(currentThemeMode == ThemeMode.NIGHT_RED, look, trails, houseNumbers, hiddenPois)
+        return RendererJob(tile, store, resolveTheme(style), displayModel, MAP_TEXT_SCALE, false, false)
+    }
+
+    /**
+     * The icon or named place nearest to the given point, at most [radiusPx] map pixels away; null when
+     * nothing is drawn there. Runs on the tile thread: the map files and the theme are used from there.
+     */
+    suspend fun poiAt(lat: Double, lon: Double, zoom: Int, radiusPx: Float): MapPoi? = withContext(renderDispatcher) {
+        val store = multiStore ?: return@withContext null
+        try {
+            val mapSize = MercatorProjection.getMapSize(zoom.toByte(), TILE_SIZE)
+            val x = MercatorProjection.longitudeToPixelX(lon, mapSize)
+            val y = MercatorProjection.latitudeToPixelY(lat, mapSize)
+            fun tileAt(px: Double, py: Double) = Tile(
+                MercatorProjection.pixelXToTileX(px, zoom.toByte(), TILE_SIZE),
+                MercatorProjection.pixelYToTileY(py, zoom.toByte(), TILE_SIZE),
+                zoom.toByte(),
+                TILE_SIZE,
+            )
+            val upperLeft = tileAt(x - radiusPx, y - radiusPx)
+            val lowerRight = tileAt(x + radiusPx, y + radiusPx)
+            val data = store.readMapData(upperLeft, lowerRight) ?: return@withContext null
+
+            val context = RenderContext(jobFor(upperLeft, store), CanvasRasterer(graphicFactory))
+            val collector = PoiCollector { MercatorProjection.getPixelAbsolute(it.position, mapSize) }
+            data.pointOfInterests.forEach { context.renderTheme.matchNode(collector, context, it) }
+            data.ways.forEach { way ->
+                val shape = PolylineContainer(way, upperLeft, lowerRight)
+                if (shape.isClosedWay) context.renderTheme.matchClosedWay(collector, context, shape)
+            }
+            // The icon before the name of the same thing.
+            collector.found.sortedWith(compareBy({ hypot(it.at.x - x, it.at.y - y) }, { it.symbol == null }))
+                .takeWhile { hypot(it.at.x - x, it.at.y - y) <= radiusPx }
+                .firstNotNullOfOrNull { hit ->
+                    fun tag(key: String) = hit.tags.firstOrNull { it.key == key }?.value?.takeIf { it.isNotBlank() }
+                    kindsOf(hit.tags)?.let { kinds ->
+                        MapPoi(
+                            lat = MercatorProjection.pixelYToLatitude(hit.at.y, mapSize),
+                            lon = MercatorProjection.pixelXToLongitude(hit.at.x, mapSize),
+                            kinds = kinds,
+                            name = tag("name"),
+                            elevation = tag("ele"),
+                            // A copy: the theme may free its own.
+                            icon = hit.symbol?.let { AndroidGraphicFactory.getBitmap(it)?.copy(Bitmap.Config.ARGB_8888, false)?.asImageBitmap() },
+                        )
+                    }
+                }
+        } catch (e: Exception) {
+            Timber.e(e, "MapEngineService: poiAt failed")
+            null
+        }
+    }
 
     // ── Asynchronous tile access ────────────────────────────────────────────────
     //
@@ -158,6 +237,7 @@ class MapEngineService(private val context: Context) {
     private val renderExecutor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "tile-renderer").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
+    private val renderDispatcher = renderExecutor.asCoroutineDispatcher()
 
     /** Read in the draw phase so the canvas redraws when a new tile arrives. */
     var tilesVersion by mutableIntStateOf(0)
@@ -202,23 +282,34 @@ class MapEngineService(private val context: Context) {
         tilesVersion++
     }
 
-    private data class Style(val night: Boolean, val look: MapLook, val trails: Boolean)
+    private data class Style(
+        val night: Boolean,
+        val look: MapLook,
+        val trails: Boolean,
+        val houseNumbers: Boolean,
+        val hiddenPois: Set<PoiGroup>,
+    )
 
     private val themeCache = mutableMapOf<Style, RenderThemeFuture>()
 
     private fun resolveTheme(wanted: Style): RenderThemeFuture {
-        // Night mode looks the same whatever the day look is.
-        val style = if (wanted.night) wanted.copy(look = MapLook.CLASSIC) else wanted
+        // Night mode looks the same whatever the day look is, and has no house numbers or icons.
+        val style = if (wanted.night) wanted.copy(look = MapLook.CLASSIC, houseNumbers = true, hiddenPois = emptySet()) else wanted
         return themeCache.getOrPut(style) {
             val plain: XmlRenderTheme = when {
                 style.night -> StreamRenderTheme("", context.assets.open("themes/night_theme.xml"))
-                style.look == MapLook.LIGHT -> InternalRenderTheme.DEFAULT
+                style.look == MapLook.LIGHT || style.look.palette != null -> InternalRenderTheme.DEFAULT
                 else -> InternalRenderTheme.OSMARENDER
             }
             val tint = style.look.tint
-            val xml = if (tint == null && !style.trails) plain else OverlayRenderTheme(plain) { source ->
+            val xml = OverlayRenderTheme(plain) { source ->
+                val palette = style.look.palette
+                val styled = if (palette == null) source else OutdoorTheme.build(
+                    context.assets.open(OutdoorTheme.WAYS_ASSET).bufferedReader().use { it.readText() }, source, palette,
+                )
+                val detail = if (style.night) styled else MapDetail.apply(styled, style.houseNumbers, style.hiddenPois)
                 // Tint first: trail marks and contours keep their own colours.
-                val tinted = if (tint != null) MapTint.recolor(source, tint) else source
+                val tinted = if (tint != null) MapTint.recolor(detail, tint) else detail
                 if (style.trails) TrailOverlay.apply(tinted, style.night) else tinted
             }
             RenderThemeFuture(graphicFactory, xml, displayModel).also { Thread(it).start() }

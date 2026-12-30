@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -68,6 +69,9 @@ fun MapCanvas(
     lineMode: TargetLineMode,
     accentColor: Color,
     modifier: Modifier = Modifier,
+    /** The tapped point of interest: ringed, so it is clear which icon the label is about. */
+    picked: LatLon? = null,
+    pickedIcon: ImageBitmap? = null,
 ) {
     val zoomByte = remember(zoom) { zoom.toInt().toByte() }
 
@@ -86,6 +90,15 @@ fun MapCanvas(
             transformBlock = { rotate(degrees = rotationDeg, pivot = center(size)) }
         ) {
             drawTiles(engine, center, zoomByte, canvasW, canvasH)
+            if (picked != null) {
+                val (px, py) = latLonToCanvas(picked.lat, picked.lon, center, zoomByte.toInt(), canvasW, canvasH)
+                if (pickedIcon != null) {
+                    drawCircle(Color.White.copy(alpha = 0.6f), radius = 15.dp.toPx(), center = Offset(px, py))
+                    drawImage(pickedIcon, topLeft = Offset(px - pickedIcon.width / 2f, py - pickedIcon.height / 2f))
+                }
+                drawCircle(Color.Black.copy(alpha = 0.7f), radius = 15.dp.toPx(), center = Offset(px, py), style = Stroke(5.dp.toPx()))
+                drawCircle(accentColor, radius = 15.dp.toPx(), center = Offset(px, py), style = Stroke(2.5.dp.toPx()))
+            }
             if (target != null) {
                 val (tx, ty) = latLonToCanvas(target.lat, target.lon, center, zoomByte.toInt(), canvasW, canvasH)
                 when {
@@ -325,6 +338,17 @@ private fun rotatePoint(p: Offset, pivot: Offset, degrees: Float): Offset {
     val dy = p.y - pivot.y
     return Offset(pivot.x + dx * c - dy * s, pivot.y + dx * s + dy * c)
 }
+
+/** How far apart two places are on the map at [zoom], in map pixels. */
+internal fun pixelsBetween(a: LatLon, b: LatLon, zoom: Int): Float {
+    val (x, y) = latLonToCanvas(b.lat, b.lon, a, zoom, 0f, 0f)
+    return kotlin.math.hypot(x, y)
+}
+
+/** What lies under the screen point ([xPx], [yPx]) of a [widthPx] × [heightPx] view: the inverse of the drawing. */
+internal fun pointUnder(
+    center: LatLon, xPx: Float, yPx: Float, widthPx: Int, heightPx: Int, zoom: Int, rotationDeg: Float,
+): LatLon = panCenter(center, widthPx / 2f - xPx, heightPx / 2f - yPx, zoom, rotationDeg)
 
 /**
  * The new viewport centre after the finger dragged the map by ([dxPx], [dyPx]) on screen. The map is

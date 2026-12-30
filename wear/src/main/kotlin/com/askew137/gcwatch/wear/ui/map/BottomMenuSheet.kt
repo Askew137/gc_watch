@@ -3,12 +3,14 @@ package com.askew137.gcwatch.wear.ui.map
 import androidx.compose.ui.res.stringResource
 import com.askew137.gcwatch.wear.R
 import com.askew137.gcwatch.wear.map.MapLook
+import com.askew137.gcwatch.wear.map.PoiGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +75,10 @@ fun BottomMenuSheet(
     onShowTrailsChange: (Boolean) -> Unit,
     mapLook: MapLook,
     onMapLookChange: (MapLook) -> Unit,
+    showHouseNumbers: Boolean,
+    onShowHouseNumbersChange: (Boolean) -> Unit,
+    hiddenPois: Set<PoiGroup>,
+    onHiddenPoisChange: (Set<PoiGroup>) -> Unit,
     onConfigChange: (AppConfig) -> Unit,
     reaction: com.askew137.gcwatch.wear.ui.HeadingReaction,
     onReactionChange: (com.askew137.gcwatch.wear.ui.HeadingReaction) -> Unit,
@@ -141,6 +147,10 @@ fun BottomMenuSheet(
                 1 -> GivenThemeTab(
                     mapLook = mapLook,
                     onMapLookChange = onMapLookChange,
+                    showHouseNumbers = showHouseNumbers,
+                    onShowHouseNumbersChange = onShowHouseNumbersChange,
+                    hiddenPois = hiddenPois,
+                    onHiddenPoisChange = onHiddenPoisChange,
                     config = config,
                     onConfigChange = onConfigChange,
                 )
@@ -330,6 +340,10 @@ private fun formatSize(bytes: Long): String =
 private fun GivenThemeTab(
     mapLook: MapLook,
     onMapLookChange: (MapLook) -> Unit,
+    showHouseNumbers: Boolean,
+    onShowHouseNumbersChange: (Boolean) -> Unit,
+    hiddenPois: Set<PoiGroup>,
+    onHiddenPoisChange: (Set<PoiGroup>) -> Unit,
     config: AppConfig,
     onConfigChange: (AppConfig) -> Unit,
 ) {
@@ -409,12 +423,40 @@ private fun GivenThemeTab(
                                 MaterialTheme.colors.primary.copy(alpha = 0.3f)
                             else Color.DarkGray,
                         ),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
+        Spacer(Modifier.height(6.dp))
+        LookSwitch(stringResource(R.string.house_numbers), null, showHouseNumbers, onShowHouseNumbersChange)
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.pois_label), fontSize = 10.sp, color = Color.Gray)
+        Text(stringResource(R.string.pois_note), fontSize = 9.sp, color = Color.Gray, textAlign = TextAlign.Center)
+        PoiGroup.entries.forEach { group ->
+            Spacer(Modifier.height(4.dp))
+            LookSwitch(stringResource(group.labelRes), group.noteRes?.let { stringResource(it) }, group !in hiddenPois) { shown ->
+                onHiddenPoisChange(if (shown) hiddenPois - group else hiddenPois + group)
+            }
+        }
     }
+}
+
+@Composable
+private fun LookSwitch(label: String, note: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ToggleChip(
+        checked = checked,
+        onCheckedChange = onChange,
+        label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+        secondaryLabel = note?.let { { Text(it, fontSize = 9.sp, color = Color.Gray, maxLines = 2) } },
+        toggleControl = { Switch(checked = checked) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = ToggleChipDefaults.toggleChipColors(
+            checkedStartBackgroundColor = Color.Transparent,
+            checkedEndBackgroundColor = Color.Transparent,
+        ),
+    )
 }
 
 // ── Tab 3: Units + GPS source ─────────────────────────────────────────────────

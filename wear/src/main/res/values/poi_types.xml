@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the OSM values of map objects are called; every language has the same keys (tested). -->
+<resources>
+    <string-array name="poi_types">
+        <item>hospital|Hospital</item>
+        <item>clinic|Clinic</item>
+        <item>doctors|Doctor</item>
+        <item>dentist|Dentist</item>
+        <item>veterinary|Vet</item>
+        <item>pharmacy|Pharmacy</item>
+        <item>embassy|Embassy</item>
+        <item>shelter|Shelter</item>
+        <item>police|Police</item>
+        <item>fire_station|Fire station</item>
+        <item>townhall|Town hall</item>
+        <item>courthouse|Court</item>
+        <item>community_centre|Community centre</item>
+        <item>post_office|Post office</item>
+        <item>post_box|Post box</item>
+        <item>telephone|Telephone</item>
+        <item>phone|Emergency phone</item>
+        <item>bank|Bank</item>
+        <item>atm|ATM</item>
+        <item>recycling|Recycling</item>
+        <item>toilets|Toilets</item>
+        <item>drinking_water|Drinking water</item>
+        <item>fountain|Fountain</item>
+        <item>bench|Bench</item>
+        <item>kindergarten|Kindergarten</item>
+        <item>school|School</item>
+        <item>college|College</item>
+        <item>university|University</item>
+        <item>library|Library</item>
+        <item>theatre|Theatre</item>
+        <item>cinema|Cinema</item>
+        <item>place_of_worship|Place of worship</item>
+        <item>church|Church</item>
+        <item>cathedral|Cathedral</item>
+        <item>chapel|Chapel</item>
+        <item>grave_yard|Graveyard</item>
+        <item>restaurant|Restaurant</item>
+        <item>fast_food|Fast food</item>
+        <item>biergarten|Beer garden</item>
+        <item>cafe|Café</item>
+        <item>pub|Pub</item>
+        <item>bar|Bar</item>
+        <item>fuel|Petrol station</item>
+        <item>marketplace|Market</item>
+        <item>parking|Parking</item>
+        <item>bicycle_rental|Bike rental</item>
+        <item>bus_station|Bus station</item>
+        <item>bus_stop|Bus stop</item>
+        <item>tram_stop|Tram stop</item>
+        <item>halt|Railway halt</item>
+        <item>station|Railway station</item>
+        <item>train_station|Railway station</item>
+        <item>subway|Metro station</item>
+        <item>light_rail|Light rail station</item>
+        <item>crossing|Railway crossing (on foot)</item>
+        <item>level_crossing|Level crossing</item>
+        <item>traffic_signals|Traffic lights</item>
+        <item>helipad|Helipad</item>
+        <item>aerodrome|Airfield</item>
+        <item>airport|Airport</item>
+        <item>alpine_hut|Mountain hut</item>
+        <item>camp_site|Campsite</item>
+        <item>caravan_site|Caravan site</item>
+        <item>hostel|Hostel</item>
+        <item>hotel|Hotel</item>
+        <item>guest_house|Guest house</item>
+        <item>motel|Motel</item>
+        <item>chalet|Chalet</item>
+        <item>picnic_site|Picnic site</item>
+        <item>viewpoint|Viewpoint</item>
+        <item>attraction|Attraction</item>
+        <item>information|Information</item>
+        <item>zoo|Zoo</item>
+        <item>museum|Museum</item>
+        <item>artwork|Artwork</item>
+        <item>castle|Castle</item>
+        <item>ruins|Ruins</item>
+        <item>monument|Monument</item>
+        <item>memorial|Memorial</item>
+        <item>archaeological_site|Archaeological site</item>
+        <item>wayside_cross|Wayside cross</item>
+        <item>wayside_shrine|Wayside shrine</item>
+        <item>windmill|Windmill</item>
+        <item>lighthouse|Lighthouse</item>
+        <item>tower|Tower</item>
+        <item>playground|Playground</item>
+        <item>slipway|Slipway</item>
+        <item>water_park|Water park</item>
+        <item>stadium|Stadium</item>
+        <item>pitch|Sports pitch</item>
+        <item>sports_centre|Sports centre</item>
+        <item>park|Park</item>
+        <item>garden|Garden</item>
+        <item>nature_reserve|Nature reserve</item>
+        <item>swimming|Swimming</item>
+        <item>soccer|Football</item>
+        <item>tennis|Tennis</item>
+        <item>golf|Golf</item>
+        <item>golf_course|Golf course</item>
+        <item>shooting|Shooting range</item>
+        <item>supermarket|Supermarket</item>
+        <item>department_store|Department store</item>
+        <item>mall|Shopping centre</item>
+        <item>convenience|Convenience store</item>
+        <item>general|General store</item>
+        <item>kiosk|Kiosk</item>
+        <item>bakery|Bakery</item>
+        <item>organic|Organic food</item>
+        <item>farm|Farm shop</item>
+        <item>greengrocer|Greengrocer</item>
+        <item>cheese|Cheese shop</item>
+        <item>butcher|Butcher</item>
+        <item>seafood|Fish shop</item>
+        <item>deli|Delicatessen</item>
+        <item>laundry|Laundry</item>
+        <item>dry_cleaning|Dry cleaning</item>
+        <item>beverages|Drinks shop</item>
+        <item>alcohol|Wine and spirits</item>
+        <item>books|Bookshop</item>
+        <item>newsagent|Newsagent</item>
+        <item>doityourself|DIY store</item>
+        <item>hardware|Hardware store</item>
+        <item>houseware|Household goods</item>
+        <item>bicycle|Bike shop</item>
+        <item>car|Car dealer</item>
+        <item>car_repair|Car repair</item>
+        <item>car_parts|Car parts</item>
+        <item>motorcycle|Motorcycles</item>
+        <item>hairdresser|Hairdresser</item>
+        <item>clothes|Clothes</item>
+        <item>florist|Florist</item>
+        <item>bollard|Bollard</item>
+        <item>lift_gate|Barrier (lift gate)</item>
+        <item>chain|Chain</item>
+        <item>stile|Stile</item>
+        <item>cycle_barrier|Cycle barrier</item>
+        <item>gate|Gate</item>
+        <item>block|Block</item>
+        <item>peak|Peak</item>
+        <item>volcano|Volcano</item>
+        <item>cave_entrance|Cave</item>
+        <item>saddle|Mountain pass</item>
+        <item>building|Building</item>
+        <item>shop|Shop</item>
+        <item>historic|Historic place</item>
+        <item>tourism|Tourist place</item>
+        <item>sport|Sports ground</item>
+    </string-array>
+</resources>

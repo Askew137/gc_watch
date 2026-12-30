@@ -3,6 +3,7 @@ package com.askew137.gcwatch.wear.ui
 import androidx.annotation.StringRes
 import com.askew137.gcwatch.wear.R
 import com.askew137.gcwatch.wear.map.MapLook
+import com.askew137.gcwatch.wear.map.PoiGroup
 import android.content.Context
 import android.hardware.SensorManager
 
@@ -32,6 +33,8 @@ object UiPrefs {
     private const val KEY_SHOW_CARDINALS = "show_cardinals"
     private const val KEY_FORCE_COMPASS = "force_compass_accuracy"
     private const val KEY_SHOW_TRAILS = "show_trails"
+    private const val KEY_HOUSE_NUMBERS = "house_numbers"
+    private const val KEY_HIDDEN_POIS = "hidden_pois"
     private const val KEY_MAP_LOOK = "map_look"
 
     /** Choices of "stop the navigation service after ... minutes without opening the app"; 0 = never. */
@@ -81,6 +84,23 @@ object UiPrefs {
 
     fun setShowTrails(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHOW_TRAILS, on).apply()
+    }
+
+    /** House numbers on the day map; off by default, they crowd the small screen. */
+    fun showHouseNumbers(context: Context): Boolean = prefs(context).getBoolean(KEY_HOUSE_NUMBERS, false)
+
+    fun setShowHouseNumbers(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_HOUSE_NUMBERS, on).apply()
+    }
+
+    /** Groups of points of interest left out of the day map; none by default. */
+    fun hiddenPois(context: Context): Set<PoiGroup> {
+        val names = prefs(context).getStringSet(KEY_HIDDEN_POIS, null).orEmpty()
+        return PoiGroup.entries.filter { it.name in names }.toSet()
+    }
+
+    fun setHiddenPois(context: Context, groups: Set<PoiGroup>) {
+        prefs(context).edit().putStringSet(KEY_HIDDEN_POIS, groups.map { it.name }.toSet()).apply()
     }
 
     fun mapLook(context: Context): MapLook =

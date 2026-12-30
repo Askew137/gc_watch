@@ -80,20 +80,24 @@ class NavigationRepository(private val context: Context) {
     /** Called by [WearMessageService] when SET_TARGET arrives. */
     fun onSetTarget(bytes: ByteArray) {
         try {
-            val waypoint = WaypointSerializer.decode(bytes)
-            _activeTarget.value = waypoint
-            saveTarget(waypoint)
-            // A route belongs to its target: drop the old one. The phone pushes the new route
-            // (if any) right after the waypoint. A new target always starts with the air line.
-            _currentRoute.value = null
-            _lineMode.value = TargetLineMode.AIR_LINE
-            _routePending.value = false
-            routeTimeout?.cancel()
-            _routeRequestNeeded.value = waypoint
-            Timber.d("NavigationRepository: target set to %s", waypoint.label)
+            setTarget(WaypointSerializer.decode(bytes))
         } catch (e: Exception) {
             Timber.e(e, "NavigationRepository: failed to decode Waypoint")
         }
+    }
+
+    /** A new target, sent by the phone or picked on the map of the watch. */
+    fun setTarget(waypoint: Waypoint) {
+        _activeTarget.value = waypoint
+        saveTarget(waypoint)
+        // A route belongs to its target: drop the old one, the phone is asked for a new one.
+        // A new target always starts with the air line.
+        _currentRoute.value = null
+        _lineMode.value = TargetLineMode.AIR_LINE
+        _routePending.value = false
+        routeTimeout?.cancel()
+        _routeRequestNeeded.value = waypoint
+        Timber.d("NavigationRepository: target set to %s", waypoint.label)
     }
 
     /**

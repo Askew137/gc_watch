@@ -117,6 +117,8 @@ fun WearApp(
                     onNavigateToCompass = { navController.navigate(DEST_COMPASS) },
                     onConfigChange = { configViewModel.updateConfig(it) },
                     onCycleLineMode = { navigationViewModel.cycleLineMode() },
+                    onSetTarget = { navigationViewModel.setTarget(it) },
+                    onClearTarget = { navigationViewModel.clearAll() },
                 )
             }
             composable(DEST_COMPASS) {
@@ -166,7 +168,7 @@ private fun bearingTo(lat1: Double, lon1: Double, lat2: Double, lon2: Double): F
     return ((Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0).toFloat()
 }
 
-private fun distanceTo(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
+internal fun distanceTo(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
     val r = 6_371_000.0
     val dLat = Math.toRadians(lat2 - lat1)
     val dLon = Math.toRadians(lon2 - lon1)

@@ -29,6 +29,7 @@ class NavigationViewModel(app: Application) : AndroidViewModel(app) {
     val routeRequestNeeded: StateFlow<Waypoint?> = repo.routeRequestNeeded
 
     fun cycleLineMode(): TargetLineMode? = repo.cycleLineMode()
+    fun setTarget(target: Waypoint) = repo.setTarget(target)
 
     fun requestRoute(location: WatchLocation, target: Waypoint) =
         repo.requestRoute(location.lat, location.lon, target)

@@ -2,12 +2,18 @@ package com.askew137.gcwatch.wear.map
 
 import androidx.annotation.StringRes
 import com.askew137.gcwatch.wear.R
+import java.util.regex.Pattern
 
 /**
  * Looks of the day map; night mode has its own theme and ignores them. [tint] recolours the style
  * before it is drawn, so it costs nothing per frame; icons and area patterns are images and keep theirs.
  */
-enum class MapLook(@StringRes val labelRes: Int, val tint: ((Int) -> Int)? = null) {
+enum class MapLook(
+    @StringRes val labelRes: Int,
+    val tint: ((Int) -> Int)? = null,
+    /** Colours of [OutdoorTheme]; null = one of the library's styles. */
+    val palette: Map<String, String>? = null,
+) {
     /** The library's OSMARENDER style as it is. */
     CLASSIC(R.string.map_look_classic),
     /** The library's other built-in style (DEFAULT). */
@@ -16,16 +22,18 @@ enum class MapLook(@StringRes val labelRes: Int, val tint: ((Int) -> Int)? = nul
     PAPER(R.string.map_look_paper, MapTint::warm),
     /** Nearly grey, so that trail marks, contours and the route stand out. */
     MUTED(R.string.map_look_muted, MapTint::muted),
+    HIKING(R.string.map_look_hiking, palette = OutdoorTheme.HIKING),
+    CACHING(R.string.map_look_caching, palette = OutdoorTheme.CACHING),
 }
 
 object MapTint {
 
     /** `#rrggbb` or `#aarrggbb` as an attribute value; the alpha is kept. */
-    private val COLOR = Regex("\"#([0-9a-fA-F]{2})?([0-9a-fA-F]{6})\"")
+    private val COLOR = Pattern.compile("\"#([0-9a-fA-F]{2})?([0-9a-fA-F]{6})\"")
 
-    fun recolor(theme: String, tint: (Int) -> Int): String = COLOR.replace(theme) { match ->
-        val rgb = tint(match.groupValues[2].toInt(16)) and 0xFFFFFF
-        "\"#${match.groupValues[1]}${rgb.toString(16).padStart(6, '0')}\""
+    fun recolor(theme: String, tint: (Int) -> Int): String = theme.replaceEach(COLOR) { match ->
+        val rgb = tint(match.group(2)!!.toInt(16)) and 0xFFFFFF
+        "\"#${match.group(1).orEmpty()}${rgb.toString(16).padStart(6, '0')}\""
     }
 
     fun warm(rgb: Int): Int = map(rgb) { r, g, b -> Triple(r.toDouble(), g * 0.94, b * 0.80) }

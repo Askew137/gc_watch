@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the OSM values of map objects are called; every language has the same keys (tested). -->
+<resources>
+    <string-array name="poi_types">
+        <item>hospital|Nemocnice</item>
+        <item>clinic|Klinika</item>
+        <item>doctors|Lékař</item>
+        <item>dentist|Zubař</item>
+        <item>veterinary|Veterinář</item>
+        <item>pharmacy|Lékárna</item>
+        <item>embassy|Velvyslanectví</item>
+        <item>shelter|Přístřešek</item>
+        <item>police|Policie</item>
+        <item>fire_station|Hasiči</item>
+        <item>townhall|Radnice, úřad</item>
+        <item>courthouse|Soud</item>
+        <item>community_centre|Kulturní centrum</item>
+        <item>post_office|Pošta</item>
+        <item>post_box|Poštovní schránka</item>
+        <item>telephone|Telefon</item>
+        <item>phone|Nouzový telefon</item>
+        <item>bank|Banka</item>
+        <item>atm|Bankomat</item>
+        <item>recycling|Tříděný odpad</item>
+        <item>toilets|Toalety</item>
+        <item>drinking_water|Pitná voda</item>
+        <item>fountain|Kašna, fontána</item>
+        <item>bench|Lavička</item>
+        <item>kindergarten|Mateřská škola</item>
+        <item>school|Škola</item>
+        <item>college|Vyšší škola</item>
+        <item>university|Univerzita</item>
+        <item>library|Knihovna</item>
+        <item>theatre|Divadlo</item>
+        <item>cinema|Kino</item>
+        <item>place_of_worship|Kostel, modlitebna</item>
+        <item>church|Kostel</item>
+        <item>cathedral|Katedrála</item>
+        <item>chapel|Kaple</item>
+        <item>grave_yard|Hřbitov</item>
+        <item>restaurant|Restaurace</item>
+        <item>fast_food|Rychlé občerstvení</item>
+        <item>biergarten|Zahradní restaurace</item>
+        <item>cafe|Kavárna</item>
+        <item>pub|Hospoda</item>
+        <item>bar|Bar</item>
+        <item>fuel|Čerpací stanice</item>
+        <item>marketplace|Tržiště</item>
+        <item>parking|Parkoviště</item>
+        <item>bicycle_rental|Půjčovna kol</item>
+        <item>bus_station|Autobusové nádraží</item>
+        <item>bus_stop|Autobusová zastávka</item>
+        <item>tram_stop|Tramvajová zastávka</item>
+        <item>halt|Železniční zastávka</item>
+        <item>station|Nádraží</item>
+        <item>train_station|Nádraží</item>
+        <item>subway|Stanice metra</item>
+        <item>light_rail|Stanice rychlodráhy</item>
+        <item>crossing|Přechod přes koleje</item>
+        <item>level_crossing|Železniční přejezd</item>
+        <item>traffic_signals|Semafor</item>
+        <item>helipad|Heliport</item>
+        <item>aerodrome|Letiště</item>
+        <item>airport|Letiště</item>
+        <item>alpine_hut|Horská chata</item>
+        <item>camp_site|Kemp</item>
+        <item>caravan_site|Stání pro karavany</item>
+        <item>hostel|Ubytovna, hostel</item>
+        <item>hotel|Hotel</item>
+        <item>guest_house|Penzion</item>
+        <item>motel|Motel</item>
+        <item>chalet|Chata k pronájmu</item>
+        <item>picnic_site|Piknikové místo</item>
+        <item>viewpoint|Vyhlídka</item>
+        <item>attraction|Zajímavost</item>
+        <item>information|Informace (tabule, mapa)</item>
+        <item>zoo|Zoo</item>
+        <item>museum|Muzeum</item>
+        <item>artwork|Umělecké dílo</item>
+        <item>castle|Hrad, zámek</item>
+        <item>ruins|Zřícenina</item>
+        <item>monument|Památník</item>
+        <item>memorial|Pomník, pamětní deska</item>
+        <item>archaeological_site|Archeologické naleziště</item>
+        <item>wayside_cross|Křížek</item>
+        <item>wayside_shrine|Boží muka</item>
+        <item>windmill|Větrný mlýn</item>
+        <item>lighthouse|Maják</item>
+        <item>tower|Věž</item>
+        <item>playground|Dětské hřiště</item>
+        <item>slipway|Sjezd pro lodě</item>
+        <item>water_park|Koupaliště</item>
+        <item>stadium|Stadion</item>
+        <item>pitch|Hřiště</item>
+        <item>sports_centre|Sportovní centrum</item>
+        <item>park|Park</item>
+        <item>garden|Zahrada</item>
+        <item>nature_reserve|Přírodní rezervace</item>
+        <item>swimming|Plavání</item>
+        <item>soccer|Fotbalové hřiště</item>
+        <item>tennis|Tenis</item>
+        <item>golf|Golf</item>
+        <item>golf_course|Golfové hřiště</item>
+        <item>shooting|Střelnice</item>
+        <item>supermarket|Supermarket</item>
+        <item>department_store|Obchodní dům</item>
+        <item>mall|Obchodní centrum</item>
+        <item>convenience|Potraviny</item>
+        <item>general|Smíšené zboží</item>
+        <item>kiosk|Stánek, trafika</item>
+        <item>bakery|Pekařství</item>
+        <item>organic|Biopotraviny</item>
+        <item>farm|Farmářský obchod</item>
+        <item>greengrocer|Ovoce a zelenina</item>
+        <item>cheese|Sýry</item>
+        <item>butcher|Řeznictví</item>
+        <item>seafood|Rybárna</item>
+        <item>deli|Lahůdky</item>
+        <item>laundry|Prádelna</item>
+        <item>dry_cleaning|Čistírna</item>
+        <item>beverages|Nápoje</item>
+        <item>alcohol|Vinotéka, alkohol</item>
+        <item>books|Knihkupectví</item>
+        <item>newsagent|Noviny a časopisy</item>
+        <item>doityourself|Hobbymarket</item>
+        <item>hardware|Železářství</item>
+        <item>houseware|Domácí potřeby</item>
+        <item>bicycle|Prodejna kol</item>
+        <item>car|Prodej aut</item>
+        <item>car_repair|Autoservis</item>
+        <item>car_parts|Autodíly</item>
+        <item>motorcycle|Motocykly</item>
+        <item>hairdresser|Kadeřnictví</item>
+        <item>clothes|Oblečení</item>
+        <item>florist|Květinářství</item>
+        <item>bollard|Sloupek</item>
+        <item>lift_gate|Závora</item>
+        <item>chain|Řetěz</item>
+        <item>stile|Schůdky přes plot</item>
+        <item>cycle_barrier|Zábrana proti kolům</item>
+        <item>gate|Brána, vrata</item>
+        <item>block|Betonový blok</item>
+        <item>peak|Vrchol</item>
+        <item>volcano|Sopka</item>
+        <item>cave_entrance|Jeskyně</item>
+        <item>saddle|Sedlo</item>
+        <item>building|Budova</item>
+        <item>shop|Obchod</item>
+        <item>historic|Historické místo</item>
+        <item>tourism|Turistický cíl</item>
+        <item>sport|Sportoviště</item>
+    </string-array>
+</resources>
