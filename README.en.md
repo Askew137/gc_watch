@@ -6,22 +6,6 @@ Offline geocaching on a watch. Send a point from the phone with one tap and the 
 
 It is developed and tested on a OnePlus Watch 2 (Wear OS 5) and a OnePlus Nord 2T.
 
-## Why it exists
-
-I needed four things at once: to send a point from the Geocaching app with its **Navigate** button, to see the direction immediately, to have the map offline, and to switch to a compass that shows metres.
-
-| App | Offline map on the watch | Why it is not enough for me |
-|---|---|---|
-| [Google Maps](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) | map only, no walking navigation | at the destination the navigation ends and the point disappears, but that is where the search for a cache begins |
-| [Mapy.com](https://play.google.com/store/apps/details?id=cz.seznam.mapy) | yes (new) | watch support only with a subscription |
-| [Locus Map](https://play.google.com/store/apps/details?id=menion.android.locus) | not verified | it was laggy on my watch |
-| [Komoot](https://play.google.com/store/apps/details?id=de.komoot.android) | yes (new) | only routes planned in advance, mainly a tracker |
-| [c:geo Wear](https://github.com/cgeo/cgeo-wear) | no | compass only, discontinued |
-| [WristNav](https://play.google.com/store/apps/details?id=com.wristnav.app) | yes | its description mentions no hand-off from the Geocaching app |
-| [Geooh GO](https://play.google.com/store/apps/details?id=com.mobiltal.geoohGO) | not stated | a paid app plus a subscription |
-
-As of 31 December 2026.
-
 ## What it does
 
 - **Target from the phone:** a `geo:` link (Geocaching, c:geo) or **Share → GC Watch** from Google Maps, Mapy.com and others. Short links need the internet. For places from Mapy.com it may be only the centre of the shared map; the phone says so.
@@ -40,7 +24,19 @@ As of 31 December 2026.
 <tr><td align="center"><img src="docs/looks/dark.webp" width="180" alt="Dark"><br>Dark</td><td align="center"><img src="docs/looks/geocaching-dark.webp" width="180" alt="GC dark"><br>GC dark</td><td align="center"><img src="docs/looks/night.webp" width="180" alt="Night"><br>Night</td></tr>
 </table>
 
-Prague with the same settings, only the look changes. Hiking follows the colours of the Mapy.com hiking map, Geocaching follows the Trails map of geocaching.com. Dark is for dusk and saves battery, Night is red to keep your eyes adapted to the dark. Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+The same place in Prague with the same settings; only the look changes.
+
+| Look | Where it comes from |
+|---|---|
+| **Classic** | the OSMARENDER style of the [Mapsforge](https://github.com/mapsforge/mapsforge) library |
+| **Light** | the other style of the same library (DEFAULT) |
+| **Hiking** | our own, in the colours of the [Mapy.com](https://mapy.com) hiking map |
+| **Geocaching** | our own, after the Trails map of [geocaching.com](https://www.geocaching.com): paths as yellow chains, grey icons, green contour lines |
+| **Dark** | our own, for dusk; dark areas save battery on an OLED screen |
+| **GC dark** | the Geocaching look on dark land |
+| **Night** | our own, red roads on black; some people may find red and fewer details more comfortable in the dark |
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 ## Installation
 

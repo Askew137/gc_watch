@@ -6,22 +6,6 @@ Offline geocaching v hodinkách. Bod pošleš z telefonu jedním klepnutím a ho
 
 Vyvíjená a zkoušená je na OnePlus Watch 2 (Wear OS 5) a OnePlus Nord 2T.
 
-## Proč vznikla
-
-Potřeboval jsem čtyři věci najednou: poslat bod z aplikace Geocaching tlačítkem **Navigovat**, okamžitě vidět směr, mít mapu offline a přepnout na kompas, který ukazuje metry.
-
-| Aplikace | Offline mapa v hodinkách | Proč mi nestačí |
-|---|---|---|
-| [Google Mapy](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) | jen mapa, pěší navigace ne | v cíli navigace skončí a bod zmizí, u keše ale hledání teprve začíná |
-| [Mapy.com](https://play.google.com/store/apps/details?id=cz.seznam.mapy) | ano (nově) | hodinky jen v předplatném |
-| [Locus Map](https://play.google.com/store/apps/details?id=menion.android.locus) | neověřeno | na mých hodinkách se sekal |
-| [Komoot](https://play.google.com/store/apps/details?id=de.komoot.android) | ano (nově) | jen předem naplánované trasy, je to hlavně tracker |
-| [c:geo Wear](https://github.com/cgeo/cgeo-wear) | ne | jen kompas, vývoj ukončen |
-| [WristNav](https://play.google.com/store/apps/details?id=com.wristnav.app) | ano | předání bodu z Geocachingu v popisu nemá |
-| [Geooh GO](https://play.google.com/store/apps/details?id=com.mobiltal.geoohGO) | neuvedeno | placená aplikace a k tomu předplatné |
-
-Stav k 31. 12. 2026.
-
 ## Co umí
 
 - **Cíl z telefonu:** odkaz `geo:` (Geocaching, c:geo) nebo **Sdílet → GC Watch** z Google Map, Mapy.com a dalších. Krátké odkazy potřebují internet. U míst z Mapy.com může jít jen o střed sdílené mapy, telefon na to upozorní.
@@ -40,7 +24,19 @@ Stav k 31. 12. 2026.
 <tr><td align="center"><img src="docs/looks/dark.webp" width="180" alt="Tmavý"><br>Tmavý</td><td align="center"><img src="docs/looks/geocaching-dark.webp" width="180" alt="GC tmavý"><br>GC tmavý</td><td align="center"><img src="docs/looks/night.webp" width="180" alt="Noční"><br>Noční</td></tr>
 </table>
 
-Praha, pořád stejné nastavení, jen jiný vzhled. Turistický vychází z barev turistické mapy Mapy.com, Geocaching z mapy Trails na geocaching.com. Tmavý je na šero a šetří baterii, noční je červený kvůli očím přivyklým tmě. Mapová data © přispěvatelé [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Všude je stejné místo v Praze se stejným nastavením, mění se jen vzhled.
+
+| Vzhled | Kde se vzal |
+|---|---|
+| **Klasický** | styl OSMARENDER z knihovny [Mapsforge](https://github.com/mapsforge/mapsforge) |
+| **Světlý** | druhý styl z téže knihovny (DEFAULT) |
+| **Turistický** | vlastní, barvy podle turistické mapy [Mapy.com](https://mapy.com) |
+| **Geocaching** | vlastní, podle mapy Trails na [geocaching.com](https://www.geocaching.com): cesty jako žluté řetízky, šedé ikony, zelené vrstevnice |
+| **Tmavý** | vlastní, na šero; tmavé plochy na OLED displeji šetří baterii |
+| **GC tmavý** | vzhled Geocaching převedený na tmavý podklad |
+| **Noční** | vlastní, černý podklad a červené cesty; červená a méně detailů můžou být pro někoho ve tmě příjemnější |
+
+Mapová data © přispěvatelé [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Instalace
 
