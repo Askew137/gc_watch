@@ -58,7 +58,7 @@ class MapEngineService(private val context: Context) {
     private var trails = false
     private var look = MapLook.CLASSIC
     private var houseNumbers = false
-    private var hiddenPois = emptySet<PoiGroup>()
+    private var pois = PoiType.DEFAULT
 
     // Dynamic tile cache
     private val tileCacheSizeBytes: Long =
@@ -97,7 +97,7 @@ class MapEngineService(private val context: Context) {
                 Timber.e(e, "MapEngineService: failed to open map file %s", file.name)
             }
         }
-        val quietStore = QuietMapStore(store).also { it.hidden = hiddenPois }
+        val quietStore = QuietMapStore(store).also { it.shown = pois }
         multiStore = quietStore
 
         renderer = newRenderer(quietStore)
@@ -137,12 +137,12 @@ class MapEngineService(private val context: Context) {
         restyle()
     }
 
-    /** House numbers and groups of points of interest shown or left out (see [MapDetail]). */
-    fun setDetail(houseNumbers: Boolean, hiddenPois: Set<PoiGroup>) {
-        if (houseNumbers == this.houseNumbers && hiddenPois == this.hiddenPois) return
+    /** House numbers (see [MapDetail]) and which points of interest are shown (see [QuietMapStore]). */
+    fun setDetail(houseNumbers: Boolean, pois: Set<PoiType>) {
+        if (houseNumbers == this.houseNumbers && pois == this.pois) return
         this.houseNumbers = houseNumbers
-        this.hiddenPois = hiddenPois
-        multiStore?.hidden = hiddenPois
+        this.pois = pois
+        multiStore?.shown = pois
         restyle()
     }
 
@@ -164,7 +164,7 @@ class MapEngineService(private val context: Context) {
     }
 
     private fun jobFor(tile: Tile, store: QuietMapStore): RendererJob {
-        val style = Style(currentThemeMode == ThemeMode.NIGHT_RED, look, trails, houseNumbers, hiddenPois)
+        val style = Style(currentThemeMode == ThemeMode.NIGHT_RED, look, trails, houseNumbers, pois.isNotEmpty())
         return RendererJob(tile, store, resolveTheme(style), displayModel, MAP_TEXT_SCALE, false, false)
     }
 
@@ -205,7 +205,7 @@ class MapEngineService(private val context: Context) {
                             lat = MercatorProjection.pixelYToLatitude(hit.at.y, mapSize),
                             lon = MercatorProjection.pixelXToLongitude(hit.at.x, mapSize),
                             kinds = kinds,
-                            name = tag("name"),
+                            name = tag(PoiType.NAME) ?: tag("name"),
                             elevation = tag("ele"),
                             // A copy: the theme may free its own.
                             icon = hit.symbol?.let { AndroidGraphicFactory.getBitmap(it)?.copy(Bitmap.Config.ARGB_8888, false)?.asImageBitmap() },
@@ -287,14 +287,14 @@ class MapEngineService(private val context: Context) {
         val look: MapLook,
         val trails: Boolean,
         val houseNumbers: Boolean,
-        val hiddenPois: Set<PoiGroup>,
+        val pois: Boolean,
     )
 
     private val themeCache = mutableMapOf<Style, RenderThemeFuture>()
 
     private fun resolveTheme(wanted: Style): RenderThemeFuture {
         // Night mode looks the same whatever the day look is, and has no house numbers or icons.
-        val style = if (wanted.night) wanted.copy(look = MapLook.CLASSIC, houseNumbers = true, hiddenPois = emptySet()) else wanted
+        val style = if (wanted.night) wanted.copy(look = MapLook.CLASSIC, houseNumbers = true, pois = false) else wanted
         return themeCache.getOrPut(style) {
             val plain: XmlRenderTheme = when {
                 style.night -> StreamRenderTheme("", context.assets.open("themes/night_theme.xml"))
@@ -307,7 +307,9 @@ class MapEngineService(private val context: Context) {
                 val styled = if (palette == null) source else OutdoorTheme.build(
                     context.assets.open(style.look.ways).bufferedReader().use { it.readText() }, source, palette, style.look.icons,
                 )
-                val detail = if (style.night) styled else MapDetail.apply(styled, style.houseNumbers, style.hiddenPois)
+                val detail = if (style.night) styled else MapDetail.apply(
+                    styled, style.houseNumbers, if (style.pois) PoiType.rules().let { style.look.icons?.use(it) ?: it } else null,
+                )
                 // Tint first: trail marks and contours keep their own colours.
                 val tinted = if (tint != null) MapTint.recolor(detail, tint) else detail
                 if (style.trails) TrailOverlay.apply(tinted, style.night, style.look.dark, style.look.contours) else tinted

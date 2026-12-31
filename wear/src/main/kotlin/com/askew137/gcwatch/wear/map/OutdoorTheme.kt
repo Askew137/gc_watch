@@ -5,8 +5,8 @@ import java.util.regex.Pattern
 import org.mapsforge.map.rendertheme.XmlThemeResourceProvider
 
 /**
- * The looks in our own colours: areas and roads of our file ([WAYS] in the colours of a palette, or
- * [CACHING_WAYS]), plus places and points of interest of the library's DEFAULT style.
+ * The looks in our own colours: areas and roads of our file ([WAYS] or [CACHING_WAYS]) in the colours of
+ * a palette, plus names of places from the library's DEFAULT style.
  */
 object OutdoorTheme {
     const val WAYS = "themes/outdoor_ways.xml"
@@ -15,11 +15,14 @@ object OutdoorTheme {
     /** In the DEFAULT style all that follows are places and points of interest. */
     private const val POIS = "<!-- POI -->"
 
+    /** Only [CACHING_WAYS] has it; that map writes names of suburbs in capitals. */
+    private const val CHAINS = "\"@link\""
+
     private val NAME = Pattern.compile("\"@([a-z]+)\"")
 
     fun build(ways: String, defaultTheme: String, palette: Map<String, String>, icons: IconStyle? = null): String {
         val suburb = "fill=\"@suburb\" font-size=\"12\" font-style=\"bold\"" +
-            if (icons == IconStyle.GREY) " text-transform=\"uppercase\"" else ""
+            if (ways.contains(CHAINS)) " text-transform=\"uppercase\"" else ""
         var places = defaultTheme.substring(defaultTheme.indexOf(POIS))
             .replace(SUBURB, suburb)
             .replace("fill=\"#333380\"", "fill=\"@town\"")
@@ -47,8 +50,35 @@ object OutdoorTheme {
         "town" to "#1a1a1a", "suburb" to "#404040", "watertext" to "#2f6fb5", "areatext" to "#3f7a2c",
     )
 
-    /** The Geocaching look has colours in its own file, only names of places are filled in. */
-    val CACHING = mapOf("town" to "#333333", "suburb" to "#663333")
+    /** Colours of the "Trails" map of geocaching.com. */
+    val CACHING = mapOf(
+        "land" to "#e4e4e4", "built" to "#e6e5e3", "industry" to "#e7dede", "graves" to "#dae2d4",
+        "hospital" to "#e5d7d7", "school" to "#eeede7", "forest" to "#b3de9c", "park" to "#b3de9c",
+        "grass" to "#b3de9c", "wetland" to "#d2dfe2", "sand" to "#ebe8ce", "ice" to "#f0f0f0",
+        "reserve" to "#d6eacd", "reserveedge" to "#b1df9b", "water" to "#91cbf2", "stream" to "#a0c8f0",
+        "wall" to "#c9c5c5", "building" to "#dbdbdb", "casing" to "#cfcdca", "square" to "#e4e3e3",
+        "platform" to "#dfdfdf", "minor" to "#ffffff", "road" to "#ffffff", "majorcasing" to "#d1d1d1",
+        "motorwaycasing" to "#ffffff", "motorway" to "#edba78", "tunnel" to "#fff4c6", "motorwaytunnel" to "#f2d8b5",
+        "path" to "#ccaa00", "link" to "#ffffff", "underpass" to "#ccbbaa", "bridge" to "#f8f4f0",
+        "rail" to "#bbbbbb", "ferry" to "#6fa8d8", "lift" to "#808080", "border" to "#a0808080",
+        "street" to "#776655", "halo" to "#ffffff", "watertext" to "#3d76c5", "areatext" to "#666666",
+        "town" to "#333333", "suburb" to "#663333",
+    )
+
+    /** The same map on dark land; links of the chains are dark, white ones would glare. */
+    val CACHING_DARK = mapOf(
+        "land" to "#1d1f21", "built" to "#212325", "industry" to "#262325", "graves" to "#212a23",
+        "hospital" to "#2c2326", "school" to "#282721", "forest" to "#1f3a20", "park" to "#25442a",
+        "grass" to "#22361f", "wetland" to "#1c2c30", "sand" to "#34311f", "ice" to "#3a3f44",
+        "reserve" to "#1f2e1e", "reserveedge" to "#3f6b33", "water" to "#17415f", "stream" to "#2f6d94",
+        "wall" to "#44484c", "building" to "#303336", "casing" to "#0f1112", "square" to "#2a2c2f",
+        "platform" to "#33363a", "minor" to "#5c6167", "road" to "#7b8087", "majorcasing" to "#0f1112",
+        "motorwaycasing" to "#0f1112", "motorway" to "#c08a3e", "tunnel" to "#4d4a3c", "motorwaytunnel" to "#5e4a30",
+        "path" to "#d9b70f", "link" to "#1d1f21", "underpass" to "#b5a48e", "bridge" to "#0f1112",
+        "rail" to "#6f7378", "ferry" to "#4f86b3", "lift" to "#9a9a9a", "border" to "#a0909090",
+        "street" to "#e0d6c8", "halo" to "#0f1112", "watertext" to "#8fc3f0", "areatext" to "#b5b8bb",
+        "town" to "#ffffff", "suburb" to "#e0b8b8",
+    )
 
     /** Dark land with lighter roads. */
     val DARK = mapOf(
@@ -68,11 +98,13 @@ object OutdoorTheme {
  * The library's icons and the names next to them in other colours, changed in the SVG files as they are
  * loaded. The icons get names of their own, as the library keeps drawn icons by name.
  */
-enum class IconStyle(private val prefix: String, val icon: (Int) -> Int, val text: (Int) -> Int) {
+enum class IconStyle(private val prefix: String, val dark: Boolean, val icon: (Int) -> Int, val text: (Int) -> Int) {
     /** Light and dark swapped, for a dark map: brown turns sand, the white outline black. */
-    DARK("dark:", MapTint::inverted, MapTint::inverted),
+    DARK("dark:", true, MapTint::inverted, MapTint::inverted),
     /** Dark grey with the white outline, like in the Geocaching app. */
-    GREY("grey:", { MapTint.unlessLight(it, 0x444444) }, { MapTint.unlessLight(it, 0x666666) });
+    GREY("grey:", false, { MapTint.twoTone(it, 0x444444) }, { MapTint.twoTone(it, 0x666666) }),
+    /** The opposite of [GREY], for a dark map. */
+    PALE("pale:", true, { MapTint.twoTone(it, 0xD6D9DC, light = 0x17191B) }, { MapTint.twoTone(it, 0xC8CBCE, light = 0x0F1112) });
 
     fun use(places: String): String = MapTint.recolor(places, text).replace("src=\"jar:", "src=\"$prefix")
 

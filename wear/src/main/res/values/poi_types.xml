@@ -148,5 +148,35 @@
         <item>historic|Historic place</item>
         <item>tourism|Tourist place</item>
         <item>sport|Sports ground</item>
+        <item>nightclub|Nightclub</item>
+        <item>food_court|Food court</item>
+        <item>ice_cream|Ice cream</item>
+        <item>wine|Wine shop</item>
+        <item>confectionery|Confectionery</item>
+        <item>shoes|Shoes</item>
+        <item>bag|Bags</item>
+        <item>nursing_home|Nursing home</item>
+        <item>parcel_locker|Parcel locker</item>
+        <item>prison|Prison</item>
+        <item>wilderness_hut|Wilderness hut</item>
+        <item>theme_park|Theme park</item>
+        <item>gallery|Gallery</item>
+        <item>arts_centre|Arts centre</item>
+        <item>art|Art shop</item>
+        <item>aquarium|Aquarium</item>
+        <item>cemetery|Cemetery</item>
+        <item>dog_park|Dog park</item>
+        <item>swimming_area|Swimming area</item>
+        <item>ferry_terminal|Ferry</item>
+        <item>marina|Marina</item>
+        <item>taxi|Taxi</item>
+        <item>car_rental|Car hire</item>
+        <item>car_wash|Car wash</item>
+        <item>charging_station|Charging station</item>
+        <item>common|Common</item>
+        <item>green|Green</item>
+        <item>office|Office</item>
+        <item>amenity|Place</item>
+        <item>leisure|Leisure</item>
     </string-array>
 </resources>

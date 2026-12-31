@@ -3,7 +3,8 @@ package com.askew137.gcwatch.wear.ui.map
 import androidx.compose.ui.res.stringResource
 import com.askew137.gcwatch.wear.R
 import com.askew137.gcwatch.wear.map.MapLook
-import com.askew137.gcwatch.wear.map.PoiGroup
+import com.askew137.gcwatch.wear.map.PoiSection
+import com.askew137.gcwatch.wear.map.PoiType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,9 +60,10 @@ import com.askew137.gcwatch.wear.ui.theme.Black
 import java.io.File
 
 /**
- * Bottom sheet-style overlay with three tabs:
+ * Bottom sheet-style overlay with four tabs:
  * - Mapy: map file selection with auto-detect toggle
- * - Vzhled: accent color and theme mode
+ * - Vzhled: accent color, map look and house numbers
+ * - Body: which points of interest the map shows
  * - Ostatní: units (metric / imperial) and GPS source
  */
 @Composable
@@ -77,8 +79,8 @@ fun BottomMenuSheet(
     onMapLookChange: (MapLook) -> Unit,
     showHouseNumbers: Boolean,
     onShowHouseNumbersChange: (Boolean) -> Unit,
-    hiddenPois: Set<PoiGroup>,
-    onHiddenPoisChange: (Set<PoiGroup>) -> Unit,
+    shownPois: Set<PoiType>,
+    onShownPoisChange: (Set<PoiType>) -> Unit,
     onConfigChange: (AppConfig) -> Unit,
     reaction: com.askew137.gcwatch.wear.ui.HeadingReaction,
     onReactionChange: (com.askew137.gcwatch.wear.ui.HeadingReaction) -> Unit,
@@ -94,7 +96,7 @@ fun BottomMenuSheet(
 
     // The system back gesture closes the sheet instead of leaving the screen.
     androidx.activity.compose.BackHandler(onBack = onDismiss)
-    val tabs = listOf(stringResource(R.string.tab_maps), stringResource(R.string.tab_look), stringResource(R.string.tab_other))
+    val tabs = listOf(stringResource(R.string.tab_maps), stringResource(R.string.tab_look), stringResource(R.string.tab_pois), stringResource(R.string.tab_other))
 
     // Swipe right to close (the standard Wear gesture); without this wrapper the swipe would
     // be handled by the navigation host and leave the screen / the app.
@@ -149,12 +151,11 @@ fun BottomMenuSheet(
                     onMapLookChange = onMapLookChange,
                     showHouseNumbers = showHouseNumbers,
                     onShowHouseNumbersChange = onShowHouseNumbersChange,
-                    hiddenPois = hiddenPois,
-                    onHiddenPoisChange = onHiddenPoisChange,
                     config = config,
                     onConfigChange = onConfigChange,
                 )
-                2 -> OstatniTab(
+                2 -> PoiTab(shownPois, onShownPoisChange)
+                3 -> OstatniTab(
                     config = config,
                     onConfigChange = onConfigChange,
                     reaction = reaction,
@@ -342,8 +343,6 @@ private fun GivenThemeTab(
     onMapLookChange: (MapLook) -> Unit,
     showHouseNumbers: Boolean,
     onShowHouseNumbersChange: (Boolean) -> Unit,
-    hiddenPois: Set<PoiGroup>,
-    onHiddenPoisChange: (Set<PoiGroup>) -> Unit,
     config: AppConfig,
     onConfigChange: (AppConfig) -> Unit,
 ) {
@@ -413,15 +412,6 @@ private fun GivenThemeTab(
         }
         Spacer(Modifier.height(6.dp))
         LookSwitch(stringResource(R.string.house_numbers), null, showHouseNumbers, onShowHouseNumbersChange)
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.pois_label), fontSize = 10.sp, color = Color.Gray)
-        Text(stringResource(R.string.pois_note), fontSize = 9.sp, color = Color.Gray, textAlign = TextAlign.Center)
-        PoiGroup.entries.forEach { group ->
-            Spacer(Modifier.height(4.dp))
-            LookSwitch(stringResource(group.labelRes), stringResource(group.noteRes), group !in hiddenPois) { shown ->
-                onHiddenPoisChange(if (shown) hiddenPois - group else hiddenPois + group)
-            }
-        }
     }
 }
 
@@ -441,7 +431,72 @@ private fun LookSwitch(label: String, note: String?, checked: Boolean, onChange:
     )
 }
 
-// ── Tab 3: Units + GPS source ─────────────────────────────────────────────────
+// ── Tab 3: Points of interest ─────────────────────────────────────────────────
+
+/** Sections that open and close, each with its checkboxes; at the end the way back to the default. */
+@Composable
+private fun PoiTab(shown: Set<PoiType>, onChange: (Set<PoiType>) -> Unit) {
+    var open by remember { mutableStateOf<PoiSection?>(null) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+    ) {
+        Text(stringResource(R.string.pois_label), fontSize = 11.sp, color = Color.White)
+        Text(stringResource(R.string.pois_note), fontSize = 9.sp, color = Color.Gray, textAlign = TextAlign.Center)
+        PoiSection.entries.forEach { section ->
+            Spacer(Modifier.height(4.dp))
+            Chip(
+                onClick = { open = section.takeIf { it != open } },
+                label = { Text(stringResource(section.labelRes), fontSize = 11.sp, maxLines = 1) },
+                secondaryLabel = {
+                    Text(
+                        stringResource(R.string.pois_count, section.types.count { it in shown }, section.types.size),
+                        fontSize = 9.sp, color = Color.Gray,
+                    )
+                },
+                icon = {
+                    Icon(
+                        if (section == open) androidx.compose.material.icons.Icons.Rounded.Remove
+                        else androidx.compose.material.icons.Icons.Rounded.Add,
+                        contentDescription = null, Modifier.size(16.dp), tint = MaterialTheme.colors.primary,
+                    )
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = Color.DarkGray),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().height(40.dp),
+            )
+            if (section == open) section.types.forEach { type ->
+                ToggleChip(
+                    checked = type in shown,
+                    onCheckedChange = { on -> onChange(if (on) shown + type else shown - type) },
+                    label = { Text(stringResource(type.labelRes), fontSize = 11.sp, maxLines = 2) },
+                    toggleControl = { Checkbox(checked = type in shown) },
+                    modifier = Modifier.fillMaxWidth().height(36.dp),
+                    contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
+                    colors = ToggleChipDefaults.toggleChipColors(
+                        checkedStartBackgroundColor = Color.Transparent,
+                        checkedEndBackgroundColor = Color.Transparent,
+                        uncheckedStartBackgroundColor = Color.Transparent,
+                        uncheckedEndBackgroundColor = Color.Transparent,
+                    ),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Chip(
+            onClick = { onChange(PoiType.DEFAULT) },
+            enabled = shown != PoiType.DEFAULT,
+            label = { Text(stringResource(R.string.pois_default), fontSize = 11.sp, maxLines = 1) },
+            secondaryLabel = { Text(stringResource(R.string.pois_default_note), fontSize = 9.sp, maxLines = 1) },
+            colors = ChipDefaults.chipColors(backgroundColor = MaterialTheme.colors.primary.copy(alpha = 0.3f)),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(40.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+// ── Tab 4: Units + GPS source ─────────────────────────────────────────────────
 
 @Composable
 private fun OstatniTab(

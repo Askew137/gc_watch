@@ -3,7 +3,7 @@ package com.askew137.gcwatch.wear.ui
 import androidx.annotation.StringRes
 import com.askew137.gcwatch.wear.R
 import com.askew137.gcwatch.wear.map.MapLook
-import com.askew137.gcwatch.wear.map.PoiGroup
+import com.askew137.gcwatch.wear.map.PoiType
 import android.content.Context
 import android.hardware.SensorManager
 
@@ -34,7 +34,7 @@ object UiPrefs {
     private const val KEY_FORCE_COMPASS = "force_compass_accuracy"
     private const val KEY_SHOW_TRAILS = "show_trails"
     private const val KEY_HOUSE_NUMBERS = "house_numbers"
-    private const val KEY_HIDDEN_POIS = "hidden_pois"
+    private const val KEY_POI_CHANGES = "poi_changes"
     private const val KEY_MAP_LOOK = "map_look"
 
     /** Choices of "stop the navigation service after ... minutes without opening the app"; 0 = never. */
@@ -93,14 +93,18 @@ object UiPrefs {
         prefs(context).edit().putBoolean(KEY_HOUSE_NUMBERS, on).apply()
     }
 
-    /** Groups of points of interest left out of the day map; none by default. */
-    fun hiddenPois(context: Context): Set<PoiGroup> {
-        val names = prefs(context).getStringSet(KEY_HIDDEN_POIS, null).orEmpty()
-        return PoiGroup.entries.filter { it.name in names }.toSet()
+    /**
+     * Points of interest on the day map. Only the differences from [PoiType.DEFAULT] are kept, so types
+     * that a later version adds come as they are meant to.
+     */
+    fun shownPois(context: Context): Set<PoiType> {
+        val changed = prefs(context).getStringSet(KEY_POI_CHANGES, null).orEmpty()
+        return PoiType.entries.filter { (it.name in changed) != it.onByDefault }.toSet()
     }
 
-    fun setHiddenPois(context: Context, groups: Set<PoiGroup>) {
-        prefs(context).edit().putStringSet(KEY_HIDDEN_POIS, groups.map { it.name }.toSet()).apply()
+    fun setShownPois(context: Context, shown: Set<PoiType>) {
+        val changed = PoiType.entries.filter { (it in shown) != it.onByDefault }.map { it.name }.toSet()
+        prefs(context).edit().putStringSet(KEY_POI_CHANGES, changed).apply()
     }
 
     fun mapLook(context: Context): MapLook =

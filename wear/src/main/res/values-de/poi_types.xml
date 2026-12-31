@@ -148,5 +148,35 @@
         <item>historic|Historischer Ort</item>
         <item>tourism|Touristischer Ort</item>
         <item>sport|Sportanlage</item>
+        <item>nightclub|Nachtclub</item>
+        <item>food_court|Food-Court</item>
+        <item>ice_cream|Eisdiele</item>
+        <item>wine|Weinhandlung</item>
+        <item>confectionery|Süßwaren</item>
+        <item>shoes|Schuhe</item>
+        <item>bag|Taschen</item>
+        <item>nursing_home|Pflegeheim</item>
+        <item>parcel_locker|Paketstation</item>
+        <item>prison|Gefängnis</item>
+        <item>wilderness_hut|Schutzhütte</item>
+        <item>theme_park|Freizeitpark</item>
+        <item>gallery|Galerie</item>
+        <item>arts_centre|Kunstzentrum</item>
+        <item>art|Kunsthandlung</item>
+        <item>aquarium|Aquarium</item>
+        <item>cemetery|Friedhof</item>
+        <item>dog_park|Hundewiese</item>
+        <item>swimming_area|Badestelle</item>
+        <item>ferry_terminal|Fähranleger</item>
+        <item>marina|Jachthafen</item>
+        <item>taxi|Taxi</item>
+        <item>car_rental|Autovermietung</item>
+        <item>car_wash|Autowäsche</item>
+        <item>charging_station|Ladestation</item>
+        <item>common|Gemeindewiese</item>
+        <item>green|Grünfläche</item>
+        <item>office|Büro</item>
+        <item>amenity|Ort</item>
+        <item>leisure|Freizeit</item>
     </string-array>
 </resources>

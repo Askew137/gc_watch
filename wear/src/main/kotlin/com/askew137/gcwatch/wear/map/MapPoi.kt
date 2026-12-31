@@ -46,12 +46,15 @@ class PoiNames(context: Context) {
  * (`electronics`, `shop`). Null = not something to ask about (a village, a forest…).
  */
 internal fun kindsOf(tags: List<Tag>): List<String>? {
-    if (tags.any { it.key == "place" || it.key == "landuse" }) return null
-    if (tags.any { it.key == "mountain_pass" }) return listOf("saddle")
-    for (key in PoiGroup.KEYS) {
-        tags.firstOrNull { it.key == key }?.let { return listOf(it.value, key) }
+    fun value(key: String) = tags.firstOrNull { it.key == key }?.value
+    value(PoiType.KEY)?.let { key -> return listOfNotNull(value(key), key) }
+    return when {
+        value("place") != null || value("landuse") != null -> null
+        value("mountain_pass") != null -> listOf("saddle")
+        value("natural") in NATURAL_POINTS -> listOfNotNull(value("natural"))
+        value("leisure") in PoiType.NAMED_AREAS -> listOfNotNull(value("leisure"))
+        else -> null
     }
-    return tags.firstOrNull { it.key == "natural" && it.value in NATURAL_POINTS }?.let { listOf(it.value) }
 }
 
 /**

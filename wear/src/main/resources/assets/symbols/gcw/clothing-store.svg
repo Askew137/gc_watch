@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Maki (github.com/mapbox/maki), CC0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="580" viewBox="-1.5 -1.5 18 18" fill="#ac39ac">
+ <path opacity="0.8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" d="M4 2L1 4.5L1 7H4V13H11V7H14V4.5L11 2H9.5L7.5 6L5.5 2L4 2Z"/>
+ <path fill="#ac39ac" d="M4 2L1 4.5L1 7H4V13H11V7H14V4.5L11 2H9.5L7.5 6L5.5 2L4 2Z"/>
+</svg>

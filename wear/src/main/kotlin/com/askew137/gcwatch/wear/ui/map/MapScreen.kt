@@ -219,9 +219,9 @@ fun MapScreen(
     }
 
     var showHouseNumbers by remember { mutableStateOf(UiPrefs.showHouseNumbers(context)) }
-    var hiddenPois by remember { mutableStateOf(UiPrefs.hiddenPois(context)) }
-    LaunchedEffect(showHouseNumbers, hiddenPois) {
-        mapEngine.setDetail(showHouseNumbers, hiddenPois)
+    var shownPois by remember { mutableStateOf(UiPrefs.shownPois(context)) }
+    LaunchedEffect(showHouseNumbers, shownPois) {
+        mapEngine.setDetail(showHouseNumbers, shownPois)
         mapsVersion++
     }
 
@@ -452,11 +452,11 @@ fun MapScreen(
                     showHouseNumbers = it
                     UiPrefs.setShowHouseNumbers(context, it)
                 },
-                hiddenPois = hiddenPois,
-                onHiddenPoisChange = {
-                    hiddenPois = it
+                shownPois = shownPois,
+                onShownPoisChange = {
+                    shownPois = it
                     picked = null
-                    UiPrefs.setHiddenPois(context, it)
+                    UiPrefs.setShownPois(context, it)
                 },
                 showTrails = showTrails,
                 onShowTrailsChange = {

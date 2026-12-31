@@ -35,10 +35,15 @@ enum class MapLook(
     /** Warm, like a printed hiking map. */
     PAPER(R.string.map_look_paper, MapTint::warm),
     /** For dusk, and easy on the battery of an OLED screen: unlike the night map it has colours, icons and names. */
-    DARK(R.string.map_look_dark, palette = OutdoorTheme.DARK, icons = IconStyle.DARK);
+    DARK(R.string.map_look_dark, palette = OutdoorTheme.DARK, icons = IconStyle.DARK),
+    /** The Geocaching look at dusk: the same chains, underpasses and one-colour icons on dark land. */
+    CACHING_DARK(
+        R.string.map_look_caching_dark, palette = OutdoorTheme.CACHING_DARK, ways = OutdoorTheme.CACHING_WAYS,
+        icons = IconStyle.PALE, contours = 0x4FA878,
+    );
 
     /** Light texts, icons and trail marks on dark land. */
-    val dark get() = icons == IconStyle.DARK
+    val dark get() = icons?.dark == true
 }
 
 object MapTint {
@@ -59,10 +64,10 @@ object MapTint {
         Triple(r + shift, g + shift, b + shift)
     }
 
-    /** Every colour but the light ones (outlines, insides) turns into [color]. */
-    fun unlessLight(rgb: Int, color: Int): Int {
+    /** Every colour turns into [color], but the light ones (outlines, insides) into [light]. */
+    fun twoTone(rgb: Int, color: Int, light: Int = rgb): Int {
         val luminance = 0.299 * (rgb shr 16 and 0xFF) + 0.587 * (rgb shr 8 and 0xFF) + 0.114 * (rgb and 0xFF)
-        return if (luminance > 200) rgb else color
+        return if (luminance > 200) light else color
     }
 
     fun muted(rgb: Int): Int = map(rgb) { r, g, b ->

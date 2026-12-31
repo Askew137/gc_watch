@@ -148,5 +148,35 @@
         <item>historic|Historické místo</item>
         <item>tourism|Turistický cíl</item>
         <item>sport|Sportoviště</item>
+        <item>nightclub|Noční klub</item>
+        <item>food_court|Jídelní dvorana</item>
+        <item>ice_cream|Zmrzlina</item>
+        <item>wine|Vinotéka</item>
+        <item>confectionery|Cukrárna</item>
+        <item>shoes|Boty</item>
+        <item>bag|Kabelky, brašny</item>
+        <item>nursing_home|Pečovatelský dům</item>
+        <item>parcel_locker|Výdejní box</item>
+        <item>prison|Věznice</item>
+        <item>wilderness_hut|Bouda k přespání</item>
+        <item>theme_park|Zábavní park</item>
+        <item>gallery|Galerie</item>
+        <item>arts_centre|Kulturní dům</item>
+        <item>art|Obchod s uměním</item>
+        <item>aquarium|Akvárium</item>
+        <item>cemetery|Hřbitov</item>
+        <item>dog_park|Psí hřiště</item>
+        <item>swimming_area|Místo ke koupání</item>
+        <item>ferry_terminal|Přívoz</item>
+        <item>marina|Přístav</item>
+        <item>taxi|Taxi</item>
+        <item>car_rental|Půjčovna aut</item>
+        <item>car_wash|Myčka aut</item>
+        <item>charging_station|Nabíjecí stanice</item>
+        <item>common|Veřejné prostranství</item>
+        <item>green|Zelená plocha</item>
+        <item>office|Kancelář</item>
+        <item>amenity|Místo</item>
+        <item>leisure|Volný čas</item>
     </string-array>
 </resources>

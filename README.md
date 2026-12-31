@@ -39,9 +39,9 @@ gradle wrapper --gradle-version=8.9
 
 ## Stažení map
 
-Vrstevnice a turistické značky se zapínají v hodinkách (Menu → Mapy, výchozí stav vypnuto) a potřebují mapu, která je obsahuje, tedy z OpenAndroMaps (stažený `.zip` je potřeba rozbalit a přidat soubor `.map`). V Menu → Vzhled se vybírá vzhled mapy: klasický, světlý, turistický (barvami podle turistické mapy Mapy.com), Geocaching (podle mapy Trails z geocaching.com: článkované cestičky, tečkované podchody, šedé ikony), tlumený, papírový, tmavý (na šero, šetří baterku) nebo noční (červený).
+Vrstevnice a turistické značky se zapínají v hodinkách (Menu → Mapy, výchozí stav vypnuto) a potřebují mapu, která je obsahuje, tedy z OpenAndroMaps (stažený `.zip` je potřeba rozbalit a přidat soubor `.map`). V Menu → Vzhled se vybírá vzhled mapy: klasický, světlý, turistický (barvami podle turistické mapy Mapy.com), Geocaching (podle mapy Trails z geocaching.com: článkované cestičky, tečkované podchody, šedé ikony), tlumený, papírový, tmavý (na šero, šetří baterku), GC tmavý (Geocaching na tmavém podkladu) nebo noční (červený).
 
-Tamtéž se zapínají čísla domů (výchozí stav vypnuto) a body zájmu po skupinách: zastávky a nádraží, auto (parkoviště, benzinky, závory), obchody a služby, výlety a památky. Semafory se nekreslí nikdy, noční mapa nekreslí body zájmu ani čísla domů.
+Tamtéž se zapínají čísla domů (výchozí stav vypnuto). **Body zájmu** mají v Menu vlastní záložku: 56 typů ve čtyřech sekcích (jídlo a obchody, služby, výlety a kultura, doprava), každý se zaškrtává zvlášť. Výchozí je to, pro co má ikonu mapa geocaching.com; navíc jdou zapnout třeba lavičky, přístřešky, parkoviště nebo závory. Tlačítko úplně dole vrátí výchozí výběr. Semafory se nekreslí nikdy, noční mapa nekreslí body zájmu ani čísla domů.
 
 - **Klepnutí na ikonu** ukáže, co to je a jak je to daleko; tlačítkem na kartě se tam dá navigovat.
 - **Dlouhé podržení** kdekoli na mapě vybere vlastní bod se stejnou kartou.
@@ -70,6 +70,8 @@ Dlaždice se stahují ve frontě na pozadí (i se zavřenou aplikací), na mobil
 
 ## Licence
 MIT
+
+Ikony v `wear/src/main/resources/assets/symbols/gcw` jsou upravené ze sady [Maki](https://github.com/mapbox/maki) (CC0).
 
 ## Vydání nové verze
 
