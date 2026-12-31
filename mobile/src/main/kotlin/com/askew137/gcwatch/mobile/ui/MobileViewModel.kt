@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.askew137.gcwatch.core.communication.MapNames
+import com.askew137.gcwatch.core.communication.MapRenameSync
 import com.askew137.gcwatch.core.model.AppConfig
 import com.askew137.gcwatch.mobile.R
 import com.askew137.gcwatch.mobile.maps.CopyProgress
@@ -107,6 +108,10 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             SegmentRepository.fetchRemoteSizes(SegmentRepository.knownTiles.map { it.name })
         }
+        // A map renamed on the watch.
+        viewModelScope.launch {
+            MapFileRepository.revision.collect { refreshMapFiles() }
+        }
         // A finished (or failed) download changes what is installed.
         viewModelScope.launch {
             SegmentRepository.download.collect { refreshSegments() }
@@ -162,10 +167,11 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
         refreshMapFiles()
     }
 
-    /** Renames the phone's copy; false when the name cannot be used. A copy on the watch keeps its name. */
+    /** Renames the phone's copy, and the one on the watch as soon as it is connected; false when the name cannot be used. */
     fun renameMapFile(file: File, typed: String): Boolean {
         val renamed = MapNames.rename(file, typed) ?: return false
         Timber.i("Renamed %s to %s", file.name, renamed.name)
+        MapRenameSync.announce(app, file.name, renamed.name)
         refreshMapFiles()
         return true
     }

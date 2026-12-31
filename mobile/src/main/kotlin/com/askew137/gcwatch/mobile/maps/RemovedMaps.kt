@@ -21,5 +21,12 @@ object RemovedMaps {
         if (tiles.isNotEmpty()) prefs(context).edit().putString(name, tiles.joinToString(",")).apply()
     }
 
+    /** The watch, where the map lives, calls it [newName] now. */
+    fun rename(context: Context, oldName: String, newName: String) {
+        val tiles = all(context)[oldName] ?: return
+        forget(context, oldName)
+        remember(context, newName, tiles)
+    }
+
     fun forget(context: Context, name: String) = prefs(context).edit().remove(name).apply()
 }

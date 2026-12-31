@@ -63,7 +63,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Route
-import com.askew137.gcwatch.core.communication.MapNames
+import com.askew137.gcwatch.core.communication.MapRenameSync
 import com.askew137.gcwatch.core.model.AppConfig
 import com.askew137.gcwatch.core.model.ComputedRoute
 import com.askew137.gcwatch.core.model.Waypoint
@@ -74,6 +74,7 @@ import com.askew137.gcwatch.wear.map.AutoMapSelector
 import com.askew137.gcwatch.wear.map.MapEngineService
 import com.askew137.gcwatch.wear.map.MapPoi
 import com.askew137.gcwatch.wear.map.PoiNames
+import com.askew137.gcwatch.wear.map.WatchMaps
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.focusable
@@ -160,8 +161,9 @@ fun MapScreen(
     val mapsRevision by (context.applicationContext as WearApplication)
         .mapsRevision.collectAsStateWithLifecycle()
 
-    // Restored from the watch's preferences (they used to be lost when leaving the screen).
-    var selectedMaps by remember {
+    // Restored from the watch's preferences (they used to be lost when leaving the screen); again after a change
+    // of the files, which may have been renamed from the phone.
+    var selectedMaps by remember(mapsRevision) {
         val saved = MapSelectionPrefs.selectedNames(context)
         mutableStateOf(autoMapSelector.availableMapFiles().filter { it.name in saved })
     }
@@ -488,13 +490,8 @@ fun MapScreen(
                     UiPrefs.setServiceTimeoutMinutes(context, it)
                 },
                 onRenameMap = { file, typed ->
-                    val renamed = MapNames.rename(file, typed)
-                    if (renamed != null) {
-                        Timber.i("MapScreen: renamed map %s to %s", file.name, renamed.name)
-                        selectedMaps = selectedMaps.map { if (it == file) renamed else it }
-                        MapSelectionPrefs.save(context, automaticMapSelection, selectedMaps.map { it.name }.toSet())
-                        (context.applicationContext as WearApplication).mapsRevision.value++
-                    }
+                    val renamed = WatchMaps.rename(context, file.name, typed)
+                    if (renamed != null) MapRenameSync.announce(context, file.name, renamed)
                     renamed != null
                 },
                 onDeleteMaps = { files ->

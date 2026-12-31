@@ -20,6 +20,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.proto)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.timber)
 
     testImplementation(libs.junit)
 }

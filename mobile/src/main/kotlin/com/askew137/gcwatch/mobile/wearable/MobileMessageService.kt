@@ -2,8 +2,10 @@ package com.askew137.gcwatch.mobile.wearable
 
 import android.content.Intent
 import com.askew137.gcwatch.core.communication.ConfigSerializer
+import com.askew137.gcwatch.core.communication.MapRenameSync
 import com.askew137.gcwatch.core.communication.MapTransferProtocol
 import com.askew137.gcwatch.core.communication.MessagePaths
+import com.askew137.gcwatch.mobile.maps.MapFileRepository
 import com.askew137.gcwatch.mobile.maps.MapTransferService
 import com.askew137.gcwatch.core.communication.RouteRequest
 import com.askew137.gcwatch.core.communication.RouteSerializer
@@ -13,6 +15,7 @@ import com.askew137.gcwatch.mobile.update.AppUpdater
 import com.askew137.gcwatch.mobile.update.WatchVersion
 import com.askew137.gcwatch.mobile.routing.SegmentRepository
 import com.askew137.gcwatch.mobile.ui.MobileApplication
+import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
@@ -49,6 +52,10 @@ class MobileMessageService : WearableListenerService() {
             else -> Timber.w("Unhandled message path: ${event.path}")
         }
     }
+
+    /** A map was renamed on the watch. */
+    override fun onDataChanged(events: DataEventBuffer) =
+        MapRenameSync.receive(this, events) { MapFileRepository.renamedOnWatch(this, it.oldName, it.newName) }
 
     override fun onDestroy() {
         super.onDestroy()

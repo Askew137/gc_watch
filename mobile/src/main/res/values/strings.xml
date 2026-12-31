@@ -63,7 +63,7 @@
     <string name="maps_remove_title">Remove %1$s from the phone?</string>
     <string name="maps_remove_text">Only the phone\'s copy (%1$s) is deleted. A map already sent stays on the watch. You can add the file again later.</string>
     <string name="maps_rename">Rename map</string>
-    <string name="maps_rename_note">A copy that is already on the watch keeps its name.</string>
+    <string name="maps_rename_note">The copy on the watch is renamed too, at the latest when the watch connects.</string>
     <string name="maps_rename_refused">This name cannot be used, or another map has it.</string>
     <string name="maps_files_header">Map files (.map)</string>
     <string name="maps_empty">No .map files yet. Add one below.</string>

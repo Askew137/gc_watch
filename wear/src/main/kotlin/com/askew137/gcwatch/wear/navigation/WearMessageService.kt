@@ -1,12 +1,15 @@
 package com.askew137.gcwatch.wear.navigation
 
+import com.askew137.gcwatch.core.communication.MapRenameSync
 import com.askew137.gcwatch.core.communication.MapTransferProtocol
 import com.askew137.gcwatch.core.communication.MessagePaths
 import com.askew137.gcwatch.wear.WearApplication
 import com.askew137.gcwatch.wear.config.ConfigRepository
+import com.askew137.gcwatch.wear.map.WatchMaps
 import android.os.PowerManager
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
+import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
@@ -47,6 +50,10 @@ class WearMessageService : WearableListenerService() {
             else -> Timber.d("WearMessageService: unhandled path %s", event.path)
         }
     }
+
+    /** A map was renamed on the phone. */
+    override fun onDataChanged(events: DataEventBuffer) =
+        MapRenameSync.receive(this, events) { WatchMaps.rename(this, it.oldName, it.newName) }
 
     private fun buzz() {
         try {

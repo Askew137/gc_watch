@@ -41,7 +41,7 @@ gradle wrapper --gradle-version=8.9
 
 Vrstevnice a turistické značky se zapínají v hodinkách každé zvlášť (Menu → Mapy, výchozí stav vypnuto) a potřebují mapu, která je obsahuje, tedy z OpenAndroMaps (stažený `.zip` je potřeba rozbalit a přidat soubor `.map`). V Menu → Vzhled se vybírá vzhled mapy: klasický, světlý, turistický (barvami podle turistické mapy Mapy.com), Geocaching (podle mapy Trails z geocaching.com: článkované cestičky, tečkované podchody, šedé ikony), tmavý (na šero, šetří baterku), GC tmavý (Geocaching na tmavém podkladu) nebo noční (červený).
 
-V Menu → Mapy se mapy buď vybírají samy podle polohy, nebo se zaškrtávají ručně; v seznamu je vidět, které se na zobrazeném místě používají. Mapa jedné země může sahat i za hranici: česká z OpenAndroMaps obsahuje i kus Saska. Tužkou se mapa přejmenuje, v hodinkách i v telefonu (každá kopie zvlášť).
+V Menu → Mapy se mapy buď vybírají samy podle polohy, nebo se zaškrtávají ručně; v seznamu je vidět, které se na zobrazeném místě používají. Mapa jedné země může sahat i za hranici: česká z OpenAndroMaps obsahuje i kus Saska. Tužkou se mapa přejmenuje, v hodinkách i v telefonu; druhá kopie se přejmenuje sama, nejpozději až se telefon s hodinkami spojí.
 
 Ve Vzhledu se zapínají i čísla domů (výchozí stav vypnuto). **Body zájmu** mají v Menu vlastní záložku: 56 typů ve čtyřech sekcích (jídlo a obchody, služby, výlety a kultura, doprava), každý se zaškrtává zvlášť. Výchozí je to, pro co má ikonu mapa geocaching.com; navíc jdou zapnout třeba lavičky, přístřešky, parkoviště nebo závory. Tlačítko úplně dole vrátí výchozí výběr. Semafory se nekreslí nikdy, noční mapa nekreslí body zájmu ani čísla domů.
 
