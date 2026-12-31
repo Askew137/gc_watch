@@ -121,4 +121,4 @@ Použité knihovny: Kotlin, Jetpack Compose, [Mapsforge](https://github.com/maps
 
 ## Licence
 
-MIT. Vložený BRouter má vlastní licenci MIT v `third_party/brouter`. Ikony v `wear/src/main/resources/assets/symbols/gcw` jsou upravené ze sady [Maki](https://github.com/mapbox/maki) (CC0).
+[GPL-3.0](LICENSE). Vložený BRouter má vlastní licenci MIT v `third_party/brouter`. Ikony v `wear/src/main/resources/assets/symbols/gcw` jsou upravené ze sady [Maki](https://github.com/mapbox/maki) (CC0).

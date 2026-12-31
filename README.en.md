@@ -121,4 +121,4 @@ Built with Kotlin, Jetpack Compose, [Mapsforge](https://github.com/mapsforge/map
 
 ## License
 
-MIT. The bundled BRouter has its own MIT license in `third_party/brouter`. The icons in `wear/src/main/resources/assets/symbols/gcw` are adapted from [Maki](https://github.com/mapbox/maki) (CC0).
+[GPL-3.0](LICENSE). The bundled BRouter has its own MIT license in `third_party/brouter`. The icons in `wear/src/main/resources/assets/symbols/gcw` are adapted from [Maki](https://github.com/mapbox/maki) (CC0).
