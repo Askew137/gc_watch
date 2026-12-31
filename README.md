@@ -12,10 +12,10 @@ Potřeboval jsem čtyři věci najednou: poslat bod z aplikace Geocaching tlač�
 
 | Aplikace | Offline mapa v hodinkách | Proč mi nestačí |
 |---|---|---|
-| [Google Mapy](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) | částečně | v cíli navigace skončí a bod zmizí, u keše ale hledání teprve začíná |
+| [Google Mapy](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) | jen mapa, pěší navigace ne | v cíli navigace skončí a bod zmizí, u keše ale hledání teprve začíná |
 | [Mapy.com](https://play.google.com/store/apps/details?id=cz.seznam.mapy) | ano (nově) | hodinky jen v předplatném |
 | [Locus Map](https://play.google.com/store/apps/details?id=menion.android.locus) | neověřeno | na mých hodinkách se sekal |
-| [Komoot](https://play.google.com/store/apps/details?id=de.komoot.android) | ano | dělaný na plánované trasy |
+| [Komoot](https://play.google.com/store/apps/details?id=de.komoot.android) | ano (nově) | jen předem naplánované trasy, je to hlavně tracker |
 | [c:geo Wear](https://github.com/cgeo/cgeo-wear) | ne | jen kompas, vývoj ukončen |
 | [WristNav](https://play.google.com/store/apps/details?id=com.wristnav.app) | ano | předání bodu z Geocachingu v popisu nemá |
 | [Geooh GO](https://play.google.com/store/apps/details?id=com.mobiltal.geoohGO) | neuvedeno | placená aplikace a k tomu předplatné |

@@ -12,10 +12,10 @@ I needed four things at once: to send a point from the Geocaching app with its *
 
 | App | Offline map on the watch | Why it is not enough for me |
 |---|---|---|
-| [Google Maps](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) | partly | at the destination the navigation ends and the point disappears, but that is where the search for a cache begins |
+| [Google Maps](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) | map only, no walking navigation | at the destination the navigation ends and the point disappears, but that is where the search for a cache begins |
 | [Mapy.com](https://play.google.com/store/apps/details?id=cz.seznam.mapy) | yes (new) | watch support only with a subscription |
 | [Locus Map](https://play.google.com/store/apps/details?id=menion.android.locus) | not verified | it was laggy on my watch |
-| [Komoot](https://play.google.com/store/apps/details?id=de.komoot.android) | yes | made for planned routes |
+| [Komoot](https://play.google.com/store/apps/details?id=de.komoot.android) | yes (new) | only routes planned in advance, mainly a tracker |
 | [c:geo Wear](https://github.com/cgeo/cgeo-wear) | no | compass only, discontinued |
 | [WristNav](https://play.google.com/store/apps/details?id=com.wristnav.app) | yes | its description mentions no hand-off from the Geocaching app |
 | [Geooh GO](https://play.google.com/store/apps/details?id=com.mobiltal.geoohGO) | not stated | a paid app plus a subscription |
