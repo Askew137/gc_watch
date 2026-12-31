@@ -19,10 +19,11 @@ object TrailOverlay {
 
     private const val END = "</rendertheme>"
 
-    fun apply(theme: String, night: Boolean, dark: Boolean = false): String {
+    fun apply(theme: String, night: Boolean, dark: Boolean = false, contours: Int? = null): String {
         if (night) return theme.insertBefore(listOf(END), NIGHT_CONTOURS + NIGHT_TRAILS)
         fun String.colored() = if (dark) MapTint.recolor(this, MapTint::inverted) else this
-        return theme.insertBefore(BELOW_ROADS, DAY_CONTOURS.colored()).insertBefore(ABOVE_ROADS, DAY_TRAILS.colored())
+        val contourLines = if (contours != null) MapTint.recolor(DAY_CONTOURS) { contours } else DAY_CONTOURS.colored()
+        return theme.insertBefore(BELOW_ROADS, contourLines).insertBefore(ABOVE_ROADS, DAY_TRAILS.colored())
     }
 
     /** A theme of another library version may lack the anchors; then the end of the theme has to do. */

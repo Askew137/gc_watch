@@ -5,22 +5,25 @@ import java.util.regex.Pattern
 import org.mapsforge.map.rendertheme.XmlThemeResourceProvider
 
 /**
- * The looks in our own colours: areas and roads of `themes/outdoor_ways.xml` in the colours of a palette,
- * plus places and points of interest of the library's DEFAULT style.
+ * The looks in our own colours: areas and roads of our file ([WAYS] in the colours of a palette, or
+ * [CACHING_WAYS]), plus places and points of interest of the library's DEFAULT style.
  */
 object OutdoorTheme {
-    const val WAYS_ASSET = "themes/outdoor_ways.xml"
+    const val WAYS = "themes/outdoor_ways.xml"
+    const val CACHING_WAYS = "themes/caching_ways.xml"
 
     /** In the DEFAULT style all that follows are places and points of interest. */
     private const val POIS = "<!-- POI -->"
 
     private val NAME = Pattern.compile("\"@([a-z]+)\"")
 
-    fun build(ways: String, defaultTheme: String, palette: Map<String, String>, dark: Boolean = false): String {
+    fun build(ways: String, defaultTheme: String, palette: Map<String, String>, icons: IconStyle? = null): String {
+        val suburb = "fill=\"@suburb\" font-size=\"12\" font-style=\"bold\"" +
+            if (icons == IconStyle.GREY) " text-transform=\"uppercase\"" else ""
         var places = defaultTheme.substring(defaultTheme.indexOf(POIS))
-            .replace(SUBURB, "fill=\"@suburb\" font-size=\"12\" font-style=\"bold\"")
+            .replace(SUBURB, suburb)
             .replace("fill=\"#333380\"", "fill=\"@town\"")
-        if (dark) places = DarkIcons.use(MapTint.recolor(places, MapTint::inverted))
+        if (icons != null) places = icons.use(places)
         val colors = ON_LIGHT_LAND + palette
         return (ways + places).replaceEach(NAME) { "\"${colors.getValue(it.group(1)!!)}\"" }
     }
@@ -40,20 +43,12 @@ object OutdoorTheme {
         "water" to "#a5cdee", "shore" to "#6fa8dc", "building" to "#d2c6b8", "wall" to "#a4958a",
         "casing" to "#a39c92", "majorcasing" to "#b98a3c", "tertiary" to "#fff3a8",
         "secondary" to "#ffe680", "primary" to "#ffcf5c", "motorway" to "#f9a13a",
-        "path" to "#7d6a58", "rail" to "#4a4a4a", "border" to "#b07ab0",
+        "path" to "#7d6a58", "underpass" to "#7d6a58", "rail" to "#4a4a4a", "border" to "#b07ab0",
         "town" to "#1a1a1a", "suburb" to "#404040", "watertext" to "#2f6fb5", "areatext" to "#3f7a2c",
     )
 
-    /** Like the map of the Geocaching app: beige land, muted green, all bigger roads yellow. */
-    val CACHING = mapOf(
-        "land" to "#efe9e1", "built" to "#ebe3d9", "industry" to "#e6ddd6", "grass" to "#e0e4cd",
-        "forest" to "#c6d7b2", "park" to "#cfddbc", "rock" to "#e6e0d4", "reserve" to "#afd298",
-        "water" to "#b4d3f3", "shore" to "#8fbdea", "building" to "#dccfc2", "wall" to "#c2b1a2",
-        "casing" to "#cdbfae", "majorcasing" to "#eeb25e", "tertiary" to "#fff4c6",
-        "secondary" to "#ffeeaa", "primary" to "#ffe08a", "motorway" to "#ffcc88",
-        "path" to "#9a7f68", "rail" to "#8c8c8c", "border" to "#8f86a0",
-        "town" to "#1f1f1f", "suburb" to "#5d0000", "watertext" to "#4a7fc0", "areatext" to "#5b7d45",
-    )
+    /** The Geocaching look has colours in its own file, only names of places are filled in. */
+    val CACHING = mapOf("town" to "#333333", "suburb" to "#663333")
 
     /** Dark land with lighter roads. */
     val DARK = mapOf(
@@ -62,7 +57,7 @@ object OutdoorTheme {
         "water" to "#143654", "shore" to "#2f6a9c", "building" to "#343a42", "wall" to "#4b535d",
         "casing" to "#0c0e10", "majorcasing" to "#0c0e10", "tertiary" to "#8a8058",
         "secondary" to "#a28d4a", "primary" to "#ba9640", "motorway" to "#c8772f",
-        "path" to "#b89e7e", "rail" to "#8b939c", "border" to "#8f6f9e",
+        "path" to "#b89e7e", "underpass" to "#b89e7e", "rail" to "#8b939c", "border" to "#8f6f9e",
         "town" to "#ffffff", "suburb" to "#d4d8dc", "watertext" to "#8fc3f0", "areatext" to "#9fd08c",
         "road" to "#646d78", "dash" to "#191c20", "lift" to "#b8bec5",
         "street" to "#f0f2f4", "roadnumber" to "#ffffff", "halo" to "#0c0e10",
@@ -70,35 +65,41 @@ object OutdoorTheme {
 }
 
 /**
- * The library's icons with light and dark swapped, for a dark map: brown turns sand, the white outline
- * black. They get names of their own, as the library keeps drawn icons by name.
+ * The library's icons and the names next to them in other colours, changed in the SVG files as they are
+ * loaded. The icons get names of their own, as the library keeps drawn icons by name.
  */
-object DarkIcons {
-    private const val ORIGINAL = "src=\"jar:"
-    private const val PREFIX = "dark:"
+enum class IconStyle(private val prefix: String, val icon: (Int) -> Int, val text: (Int) -> Int) {
+    /** Light and dark swapped, for a dark map: brown turns sand, the white outline black. */
+    DARK("dark:", MapTint::inverted, MapTint::inverted),
+    /** Dark grey with the white outline, like in the Geocaching app. */
+    GREY("grey:", { MapTint.unlessLight(it, 0x444444) }, { MapTint.unlessLight(it, 0x666666) });
 
-    private val COLOR = Pattern.compile("\"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\"")
-
-    fun use(theme: String): String = theme.replace(ORIGINAL, "src=\"$PREFIX")
-
-    /** Null for other resources: the library then looks for them by itself. */
-    val provider = XmlThemeResourceProvider { folder, source ->
-        if (!source.startsWith(PREFIX)) return@XmlThemeResourceProvider null
-        val path = source.removePrefix(PREFIX)
-        val loader = XmlThemeResourceProvider::class.java
-        val svg = loader.getResourceAsStream("$folder$path") ?: loader.getResourceAsStream("/assets/$path")
-            ?: throw FileNotFoundException(source)
-        recolor(svg.bufferedReader().use { it.readText() }).byteInputStream()
-    }
+    fun use(places: String): String = MapTint.recolor(places, text).replace("src=\"jar:", "src=\"$prefix")
 
     internal fun recolor(svg: String): String {
-        val swapped = svg.replaceEach(COLOR) { match ->
+        val colored = svg.replaceEach(COLOR) { match ->
             val hex = match.group(1)!!.let { if (it.length == 3) it.map { c -> "$c$c" }.joinToString("") else it }
-            "\"#${MapTint.inverted(hex.toInt(16)).toString(16).padStart(6, '0')}\""
+            "\"${hex(icon(hex.toInt(16)))}\""
         }
         // Shapes without a colour are black; they take the one of the root element.
-        val root = swapped.indexOf("<svg")
-        val hasFill = " fill=" in swapped.substring(root, swapped.indexOf('>', root))
-        return if (hasFill) swapped else swapped.replaceRange(root, root + 4, "<svg fill=\"#ffffff\"")
+        val root = colored.indexOf("<svg")
+        val hasFill = " fill=" in colored.substring(root, colored.indexOf('>', root))
+        return if (hasFill) colored else colored.replaceRange(root, root + 4, "<svg fill=\"${hex(icon(0))}\"")
+    }
+
+    companion object {
+        private val COLOR = Pattern.compile("\"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\"")
+
+        private fun hex(rgb: Int) = "#" + rgb.toString(16).padStart(6, '0')
+
+        /** Null for other resources: the library then looks for them by itself. */
+        val provider = XmlThemeResourceProvider { folder, source ->
+            val style = entries.firstOrNull { source.startsWith(it.prefix) } ?: return@XmlThemeResourceProvider null
+            val path = source.removePrefix(style.prefix)
+            val loader = XmlThemeResourceProvider::class.java
+            val svg = loader.getResourceAsStream("$folder$path") ?: loader.getResourceAsStream("/assets/$path")
+                ?: throw FileNotFoundException(source)
+            style.recolor(svg.bufferedReader().use { it.readText() }).byteInputStream()
+        }
     }
 }

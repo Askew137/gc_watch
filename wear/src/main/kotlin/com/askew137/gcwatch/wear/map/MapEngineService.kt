@@ -302,15 +302,15 @@ class MapEngineService(private val context: Context) {
                 else -> InternalRenderTheme.OSMARENDER
             }
             val tint = style.look.tint
-            val xml = OverlayRenderTheme(plain, DarkIcons.provider.takeIf { style.look.dark }) { source ->
+            val xml = OverlayRenderTheme(plain, IconStyle.provider.takeIf { style.look.icons != null }) { source ->
                 val palette = style.look.palette
                 val styled = if (palette == null) source else OutdoorTheme.build(
-                    context.assets.open(OutdoorTheme.WAYS_ASSET).bufferedReader().use { it.readText() }, source, palette, style.look.dark,
+                    context.assets.open(style.look.ways).bufferedReader().use { it.readText() }, source, palette, style.look.icons,
                 )
                 val detail = if (style.night) styled else MapDetail.apply(styled, style.houseNumbers, style.hiddenPois)
                 // Tint first: trail marks and contours keep their own colours.
                 val tinted = if (tint != null) MapTint.recolor(detail, tint) else detail
-                if (style.trails) TrailOverlay.apply(tinted, style.night, style.look.dark) else tinted
+                if (style.trails) TrailOverlay.apply(tinted, style.night, style.look.dark, style.look.contours) else tinted
             }
             RenderThemeFuture(graphicFactory, xml, displayModel).also { Thread(it).start() }
         }

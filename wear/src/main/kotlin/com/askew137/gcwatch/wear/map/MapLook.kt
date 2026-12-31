@@ -14,21 +14,31 @@ enum class MapLook(
     val tint: ((Int) -> Int)? = null,
     /** Colours of [OutdoorTheme]; null = one of the library's styles. */
     val palette: Map<String, String>? = null,
-    /** Light texts, icons and trail marks on dark land. */
-    val dark: Boolean = false,
+    /** The file with areas and roads for [palette]. */
+    val ways: String = OutdoorTheme.WAYS,
+    val icons: IconStyle? = null,
+    /** Colour of contour lines; null = brown. */
+    val contours: Int? = null,
 ) {
     /** The library's OSMARENDER style as it is. */
     CLASSIC(R.string.map_look_classic),
     /** The library's other built-in style (DEFAULT). */
     LIGHT(R.string.map_look_light),
     HIKING(R.string.map_look_hiking, palette = OutdoorTheme.HIKING),
-    CACHING(R.string.map_look_caching, palette = OutdoorTheme.CACHING),
+    /** After the "Trails" map of geocaching.com. */
+    CACHING(
+        R.string.map_look_caching, palette = OutdoorTheme.CACHING, ways = OutdoorTheme.CACHING_WAYS,
+        icons = IconStyle.GREY, contours = 0x00663A,
+    ),
     /** Nearly grey, so that trail marks, contours and the route stand out. */
     MUTED(R.string.map_look_muted, MapTint::muted),
     /** Warm, like a printed hiking map. */
     PAPER(R.string.map_look_paper, MapTint::warm),
     /** For dusk, and easy on the battery of an OLED screen: unlike the night map it has colours, icons and names. */
-    DARK(R.string.map_look_dark, palette = OutdoorTheme.DARK, dark = true),
+    DARK(R.string.map_look_dark, palette = OutdoorTheme.DARK, icons = IconStyle.DARK);
+
+    /** Light texts, icons and trail marks on dark land. */
+    val dark get() = icons == IconStyle.DARK
 }
 
 object MapTint {
@@ -47,6 +57,12 @@ object MapTint {
     fun inverted(rgb: Int): Int = map(rgb) { r, g, b ->
         val shift = 255.0 - maxOf(r, g, b) - minOf(r, g, b)
         Triple(r + shift, g + shift, b + shift)
+    }
+
+    /** Every colour but the light ones (outlines, insides) turns into [color]. */
+    fun unlessLight(rgb: Int, color: Int): Int {
+        val luminance = 0.299 * (rgb shr 16 and 0xFF) + 0.587 * (rgb shr 8 and 0xFF) + 0.114 * (rgb and 0xFF)
+        return if (luminance > 200) rgb else color
     }
 
     fun muted(rgb: Int): Int = map(rgb) { r, g, b ->

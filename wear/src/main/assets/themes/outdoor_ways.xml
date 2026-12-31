@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Areas, waters, roads and railways of the "Hiking", "Geocaching" and "Dark" looks. The @names are colours,
+    Areas, waters, roads and railways of the "Hiking" and "Dark" looks. The @names are colours,
     filled in by OutdoorTheme, which also appends places and points of interest from the library's
     DEFAULT style. The comments "turning circles" and "man_made features" are anchors of TrailOverlay.
 -->
@@ -96,9 +96,13 @@
 
     <!-- highway casings -->
     <rule e="way" k="area" v="~|no|false">
-        <rule e="way" k="tunnel" v="yes|true">
-            <rule e="way" k="highway" v="*">
+        <rule e="way" k="tunnel" v="yes|true|building_passage">
+            <rule e="way" k="highway" v="motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|road|construction|service">
                 <line stroke="@casing" stroke-width="1.2" stroke-dasharray="5,5" stroke-linecap="butt" />
+            </rule>
+            <!-- underpasses -->
+            <rule e="way" k="highway" v="pedestrian|footway|path|bridleway|steps|cycleway|track|byway" zoom-min="14">
+                <line stroke="@underpass" stroke-width="0.25" stroke-dasharray="5,5" stroke-linecap="butt" />
             </rule>
         </rule>
         <rule e="way" k="tunnel" v="~|no|false">
