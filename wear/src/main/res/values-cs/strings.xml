@@ -14,10 +14,10 @@
     <string name="update_allow_hint">Povolte instalaci: adb shell appops set %1$s REQUEST_INSTALL_PACKAGES allow</string>
     <string name="update_failed">Instalace selhala: %1$s</string>
 
-    <string name="exit_title">Ukončit GC Watch?</string>
-    <string name="exit_stay">Zůstat</string>
-    <string name="exit_quit">Ukončit</string>
-    <string name="exit_back_hint">Zpět znovu: jen na ciferník, GPS poběží dál.</string>
+    <string name="exit_quit">Ukončit GC Watch</string>
+    <string name="exit_quit_note">vypne i GPS na pozadí</string>
+    <string name="exit_to_face">Jen na ciferník</string>
+    <string name="exit_to_face_note">GPS zatím poběží dál</string>
 
     <string name="cd_map">Mapa</string>
     <string name="cd_cardinals">Světové strany</string>
@@ -46,6 +46,7 @@
     <string name="tab_look">Vzhled</string>
     <string name="tab_pois">Body</string>
     <string name="tab_other">Ostatní</string>
+    <string name="tab_exit">Konec</string>
     <string name="maps_auto">Auto podle polohy</string>
     <string name="maps_delete">Smazat mapy…</string>
     <string name="maps_tick_to_delete">Zaškrtni mapy ke smazání</string>
@@ -76,19 +77,19 @@
     <string name="language_system">Systém</string>
     <string name="line_route_length">Trasa · %1$s</string>
     <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="gps_accuracy_estimate">GPS ≈ ±%1$d m</string>
     <string name="gps_old">GPS: poslední fix před %1$d s</string>
     <string name="gps_accuracy_unknown">GPS ± ? m</string>
     <string name="force_compass_label">Vynutit max. přesnost v kompasu</string>
     <string name="force_compass_note">i při zhasnutém displeji; víc baterie</string>
-    <string name="trails_label">Vrstevnice a turist. značky</string>
-    <string name="trails_note">z map OpenAndroMaps</string>
+    <string name="contours_label">Vrstevnice</string>
+    <string name="trails_label">Turistické značky</string>
+    <string name="trails_note">jen v mapách OpenAndroMaps</string>
     <string name="map_look">Vzhled mapy</string>
     <string name="map_look_classic">Klasický</string>
     <string name="map_look_light">Světlý</string>
-    <string name="map_look_muted">Tlumený</string>
     <string name="map_look_hiking">Turistický</string>
     <string name="map_look_caching">Geocaching</string>
-    <string name="map_look_paper">Papírový</string>
     <string name="map_look_dark">Tmavý</string>
     <string name="map_look_caching_dark">GC tmavý</string>
     <string name="map_look_night">Noční</string>
@@ -166,6 +167,9 @@
     <string name="cd_clear_target">Zrušit cíl</string>
     <string name="maps_on_watch">Mapy v hodinkách</string>
     <string name="maps_picked_by_location">vybírají se samy</string>
+    <string name="maps_none_ticked">nic není zaškrtnuté: mapa je prázdná</string>
     <string name="map_in_use">používá se</string>
     <string name="map_elsewhere">mimo tuto oblast</string>
+    <string name="map_rename">Přejmenovat mapu</string>
+    <string name="map_rename_refused">Tenhle název nejde použít, nebo ho má jiná mapa.</string>
 </resources>

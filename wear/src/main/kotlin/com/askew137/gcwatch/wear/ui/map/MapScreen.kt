@@ -63,6 +63,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Route
+import com.askew137.gcwatch.core.communication.MapNames
 import com.askew137.gcwatch.core.model.AppConfig
 import com.askew137.gcwatch.core.model.ComputedRoute
 import com.askew137.gcwatch.core.model.Waypoint
@@ -159,12 +160,20 @@ fun MapScreen(
     val mapsRevision by (context.applicationContext as WearApplication)
         .mapsRevision.collectAsStateWithLifecycle()
 
+    // Restored from the watch's preferences (they used to be lost when leaving the screen).
+    var selectedMaps by remember {
+        val saved = MapSelectionPrefs.selectedNames(context)
+        mutableStateOf(autoMapSelector.availableMapFiles().filter { it.name in saved })
+    }
+    var automaticMapSelection by remember { mutableStateOf(MapSelectionPrefs.automatic(context)) }
+
     // Without a GPS fix: show the target, else the middle of the first map, so the map is not
     // blank (it used to sit on Prague, which is outside most maps).
-    val center = remember(location, activeTarget, mapsRevision) {
+    val center = remember(location, activeTarget, mapsRevision, automaticMapSelection, selectedMaps) {
         location?.let { LatLon(it.lat, it.lon) }
             ?: activeTarget?.let { LatLon(it.lat, it.lon) }
-            ?: autoMapSelector.firstMapCenter()?.let { LatLon(it.first, it.second) }
+            ?: autoMapSelector.firstMapCenter(if (automaticMapSelection) autoMapSelector.availableMapFiles() else selectedMaps)
+                ?.let { LatLon(it.first, it.second) }
             ?: LatLon(50.0755, 14.4378)
     }
 
@@ -179,18 +188,12 @@ fun MapScreen(
     // Map file management
     var showMenu by remember { mutableStateOf(false) }
     val availableMaps = remember(autoMapSelector, showMenu, mapsRevision) { autoMapSelector.availableMapFiles() }
-    // Restored from the watch's preferences (they used to be lost when leaving the screen).
-    var selectedMaps by remember {
-        val saved = MapSelectionPrefs.selectedNames(context)
-        mutableStateOf(autoMapSelector.availableMapFiles().filter { it.name in saved })
-    }
-    var automaticMapSelection by remember { mutableStateOf(MapSelectionPrefs.automatic(context)) }
 
     // Update engine when map files change
     val effectiveMaps by remember(automaticMapSelection, selectedMaps, viewCenter, mapsRevision) {
         derivedStateOf {
             if (automaticMapSelection) {
-                autoMapSelector.selectMapsForPosition(viewCenter.lat, viewCenter.lon, true)
+                autoMapSelector.mapsAt(viewCenter.lat, viewCenter.lon)
             } else {
                 selectedMaps
             }
@@ -212,9 +215,10 @@ fun MapScreen(
         mapEngine.setLook(mapLook)
         mapsVersion++
     }
+    var showContours by remember { mutableStateOf(UiPrefs.showContours(context)) }
     var showTrails by remember { mutableStateOf(UiPrefs.showTrails(context)) }
-    LaunchedEffect(showTrails) {
-        mapEngine.setTrails(showTrails)
+    LaunchedEffect(showContours, showTrails) {
+        mapEngine.setTerrain(showContours, showTrails)
         mapsVersion++
     }
 
@@ -440,7 +444,9 @@ fun MapScreen(
                 config = config,
                 availableMaps = availableMaps,
                 selectedMaps = selectedMaps,
-                usedMaps = effectiveMaps,
+                // What is really drawn here: a ticked map can reach far over the border into a country whose own
+                // map is not ticked.
+                usedMaps = autoMapSelector.mapsAt(viewCenter.lat, viewCenter.lon, effectiveMaps),
                 automaticMapSelection = automaticMapSelection,
                 mapLook = mapLook,
                 onMapLookChange = {
@@ -458,10 +464,12 @@ fun MapScreen(
                     picked = null
                     UiPrefs.setShownPois(context, it)
                 },
+                showContours = showContours,
                 showTrails = showTrails,
-                onShowTrailsChange = {
-                    showTrails = it
-                    UiPrefs.setShowTrails(context, it)
+                onTerrainChange = { contours, trails ->
+                    showContours = contours
+                    showTrails = trails
+                    UiPrefs.setTerrain(context, contours, trails)
                 },
                 onConfigChange = onConfigChange,
                 reaction = reaction,
@@ -479,6 +487,16 @@ fun MapScreen(
                     serviceTimeoutMinutes = it
                     UiPrefs.setServiceTimeoutMinutes(context, it)
                 },
+                onRenameMap = { file, typed ->
+                    val renamed = MapNames.rename(file, typed)
+                    if (renamed != null) {
+                        Timber.i("MapScreen: renamed map %s to %s", file.name, renamed.name)
+                        selectedMaps = selectedMaps.map { if (it == file) renamed else it }
+                        MapSelectionPrefs.save(context, automaticMapSelection, selectedMaps.map { it.name }.toSet())
+                        (context.applicationContext as WearApplication).mapsRevision.value++
+                    }
+                    renamed != null
+                },
                 onDeleteMaps = { files ->
                     files.forEach { f ->
                         if (f.delete()) Timber.i("MapScreen: deleted map %s", f.name) else Timber.w("MapScreen: could not delete %s", f.name)
@@ -488,8 +506,9 @@ fun MapScreen(
                     (context.applicationContext as WearApplication).mapsRevision.value++
                 },
                 onMapSelectionChange = { maps, auto ->
-                    // Turning "automatic" off with nothing selected would leave the map blank.
-                    val chosen = if (!auto && maps.isEmpty()) availableMaps else maps
+                    // Turning "automatic" off with nothing selected would leave the map blank. Unticking the last
+                    // map may: it used to tick all of them again.
+                    val chosen = if (automaticMapSelection && !auto && maps.isEmpty()) availableMaps else maps
                     selectedMaps = chosen
                     automaticMapSelection = auto
                     MapSelectionPrefs.save(context, auto, chosen.map { it.name }.toSet())

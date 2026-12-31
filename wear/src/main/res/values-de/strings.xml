@@ -14,10 +14,10 @@
     <string name="update_allow_hint">Installation erlauben: adb shell appops set %1$s REQUEST_INSTALL_PACKAGES allow</string>
     <string name="update_failed">Installation fehlgeschlagen: %1$s</string>
 
-    <string name="exit_title">GC Watch beenden?</string>
-    <string name="exit_stay">Bleiben</string>
-    <string name="exit_quit">Beenden</string>
-    <string name="exit_back_hint">Nochmal zurück: nur zum Ziffernblatt, GPS läuft weiter.</string>
+    <string name="exit_quit">GC Watch beenden</string>
+    <string name="exit_quit_note">stoppt auch das GPS im Hintergrund</string>
+    <string name="exit_to_face">Nur zum Ziffernblatt</string>
+    <string name="exit_to_face_note">GPS läuft vorerst weiter</string>
 
     <string name="cd_map">Karte</string>
     <string name="cd_cardinals">Himmelsrichtungen</string>
@@ -46,6 +46,7 @@
     <string name="tab_look">Look</string>
     <string name="tab_pois">Orte</string>
     <string name="tab_other">Mehr</string>
+    <string name="tab_exit">Beenden</string>
     <string name="maps_auto">Auto nach Standort</string>
     <string name="maps_delete">Karten löschen…</string>
     <string name="maps_tick_to_delete">Karten zum Löschen wählen</string>
@@ -76,19 +77,19 @@
     <string name="language_system">System</string>
     <string name="line_route_length">Route · %1$s</string>
     <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="gps_accuracy_estimate">GPS ≈ ±%1$d m</string>
     <string name="gps_old">GPS: letzter Fix vor %1$d s</string>
     <string name="gps_accuracy_unknown">GPS ± ? m</string>
     <string name="force_compass_label">Maximale Genauigkeit im Kompass erzwingen</string>
     <string name="force_compass_note">auch bei dunklem Display; mehr Akku</string>
-    <string name="trails_label">Höhenlinien und Wanderwege</string>
-    <string name="trails_note">aus OpenAndroMaps-Karten</string>
+    <string name="contours_label">Höhenlinien</string>
+    <string name="trails_label">Wanderwege</string>
+    <string name="trails_note">nur in OpenAndroMaps-Karten</string>
     <string name="map_look">Kartenstil</string>
     <string name="map_look_classic">Klassisch</string>
     <string name="map_look_light">Hell</string>
-    <string name="map_look_muted">Gedämpft</string>
     <string name="map_look_hiking">Wandern</string>
     <string name="map_look_caching">Geocaching</string>
-    <string name="map_look_paper">Papier</string>
     <string name="map_look_dark">Dunkel</string>
     <string name="map_look_caching_dark">GC dunkel</string>
     <string name="map_look_night">Nacht</string>
@@ -166,6 +167,9 @@
     <string name="cd_clear_target">Ziel entfernen</string>
     <string name="maps_on_watch">Karten auf der Uhr</string>
     <string name="maps_picked_by_location">automatisch gewählt</string>
+    <string name="maps_none_ticked">nichts gewählt: Karte ist leer</string>
     <string name="map_in_use">wird genutzt</string>
     <string name="map_elsewhere">außerhalb</string>
+    <string name="map_rename">Karte umbenennen</string>
+    <string name="map_rename_refused">Dieser Name geht nicht oder ist schon vergeben.</string>
 </resources>

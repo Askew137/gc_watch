@@ -60,6 +60,9 @@
     <!-- Maps screen -->
     <string name="maps_remove_title">Odebrat %1$s z telefonu?</string>
     <string name="maps_remove_text">Smaže se pouze kopie v telefonu (%1$s). Mapa, která už byla odeslána, zůstane v hodinkách. Soubor můžete později přidat znovu.</string>
+    <string name="maps_rename">Přejmenovat mapu</string>
+    <string name="maps_rename_note">Kopie, která už je v hodinkách, si nechá svůj název.</string>
+    <string name="maps_rename_refused">Tenhle název nejde použít, nebo ho má jiná mapa.</string>
     <string name="maps_files_header">Soubory map (.map)</string>
     <string name="maps_empty">Zatím žádné soubory .map. Přidejte je níže.</string>
     <string name="maps_wifi_hint">Rychlé, když jsou telefon a hodinky ve stejné síti Wi-Fi</string>

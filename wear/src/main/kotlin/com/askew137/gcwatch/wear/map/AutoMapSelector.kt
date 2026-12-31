@@ -7,8 +7,7 @@ import timber.log.Timber
 import java.io.File
 
 /**
- * Scans [Context.filesDir]/maps/ for *.map files and returns those whose bounding box
- * contains the given position, or all files when [automatic] is false.
+ * Scans [Context.filesDir]/maps/ for *.map files and tells which of them reach to a given position.
  */
 class AutoMapSelector(private val context: Context) {
 
@@ -34,29 +33,20 @@ class AutoMapSelector(private val context: Context) {
         return box
     }
 
-    /** All .map files found in the maps directory. */
-    fun availableMapFiles(): List<File> {
-        if (!mapsDir.exists()) return emptyList()
-        return mapsDir.listFiles { f -> f.extension == "map" }?.toList() ?: emptyList()
-    }
+    /** All .map files found in the maps directory, by name. */
+    fun availableMapFiles(): List<File> =
+        mapsDir.listFiles { f -> f.extension == "map" }?.sortedBy { it.name.lowercase() } ?: emptyList()
+
+    /** The [files] whose bounding box contains the position. */
+    fun mapsAt(lat: Double, lon: Double, files: List<File> = availableMapFiles()): List<File> =
+        files.filter { boundingBoxOf(it)?.contains(lat, lon) == true }
 
     /**
-     * Returns the subset of [availableMapFiles] whose Mapsforge bounding box contains
-     * [lat]/[lon]. If [automatic] is false, returns all available files unchanged.
-     */
-    fun selectMapsForPosition(lat: Double, lon: Double, automatic: Boolean): List<File> {
-        val available = availableMapFiles()
-        if (!automatic) return available
-
-        return available.filter { file -> boundingBoxOf(file)?.contains(lat, lon) == true }
-    }
-
-    /**
-     * Centre of the first available map's bounding box: a sensible place to show before the
+     * Centre of the bounding box of the first of [files]: a sensible place to show before the
      * first GPS fix (otherwise the map would sit on the default location, usually off the map).
      */
-    fun firstMapCenter(): Pair<Double, Double>? {
-        for (file in availableMapFiles().sortedBy { it.name }) {
+    fun firstMapCenter(files: List<File>): Pair<Double, Double>? {
+        for (file in files) {
             val center = boundingBoxOf(file)?.centerPoint ?: continue
             return center.latitude to center.longitude
         }

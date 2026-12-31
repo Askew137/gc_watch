@@ -6,7 +6,7 @@ import org.mapsforge.map.rendertheme.XmlThemeResourceProvider
 /**
  * Adds contour lines and marked trails to a render theme. The data comes from maps that carry it
  * (OpenAndroMaps: `contour_ext`, `osmc_color`); with other maps the extra rules match nothing.
- * Off unless the wearer switches it on, so the plain look and its drawing cost stay as they were.
+ * Each is off unless the wearer switches it on, so the plain look and its drawing cost stay as they were.
  */
 object TrailOverlay {
 
@@ -19,12 +19,16 @@ object TrailOverlay {
 
     private const val END = "</rendertheme>"
 
-    fun apply(theme: String, night: Boolean, dark: Boolean = false, contours: Int? = null): String {
-        if (night) return theme.insertBefore(listOf(END), NIGHT_CONTOURS + NIGHT_TRAILS)
-        fun String.colored() = if (dark) MapTint.recolor(this, MapTint::inverted) else this
-        val contourLines = if (contours != null) MapTint.recolor(DAY_CONTOURS) { contours } else DAY_CONTOURS.colored()
-        return theme.insertBefore(BELOW_ROADS, contourLines).insertBefore(ABOVE_ROADS, DAY_TRAILS.colored())
+    fun contours(theme: String, night: Boolean, dark: Boolean = false, color: Int? = null): String = when {
+        night -> theme.insertBefore(listOf(END), NIGHT_CONTOURS)
+        color != null -> theme.insertBefore(BELOW_ROADS, MapTint.recolor(DAY_CONTOURS) { color })
+        else -> theme.insertBefore(BELOW_ROADS, DAY_CONTOURS.colored(dark))
     }
+
+    fun trails(theme: String, night: Boolean, dark: Boolean = false): String =
+        if (night) theme.insertBefore(listOf(END), NIGHT_TRAILS) else theme.insertBefore(ABOVE_ROADS, DAY_TRAILS.colored(dark))
+
+    private fun String.colored(dark: Boolean) = if (dark) MapTint.recolor(this, MapTint::inverted) else this
 
     /** A theme of another library version may lack the anchors; then the end of the theme has to do. */
     private fun String.insertBefore(anchors: List<String>, rules: String): String {

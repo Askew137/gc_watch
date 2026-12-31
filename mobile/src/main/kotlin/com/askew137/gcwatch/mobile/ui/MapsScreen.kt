@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
@@ -30,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -42,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.askew137.gcwatch.core.communication.MapNames
 import com.askew137.gcwatch.mobile.maps.MapTransferState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +72,7 @@ fun MapsScreen(
     val copyProgress by viewModel.copyProgress.collectAsState()
     val transfer by viewModel.mapTransfer.collectAsState()
     var fileToDelete by remember { mutableStateOf<File?>(null) }
+    var fileToRename by remember { mutableStateOf<File?>(null) }
     val sending = transfer is MapTransferState.Working
     val installedSegs by viewModel.installedSegments.collectAsState()
     val segDownload by viewModel.segmentDownload.collectAsState()
@@ -115,6 +120,10 @@ fun MapsScreen(
             },
             dismissButton = { TextButton(onClick = { fileToDelete = null }) { Text(stringResource(R.string.action_keep)) } },
         )
+    }
+
+    fileToRename?.let { file ->
+        RenameMapDialog(file, onRename = { viewModel.renameMapFile(file, it) }, onClose = { fileToRename = null })
     }
 
     meteredTiles?.let { tiles ->
@@ -173,6 +182,7 @@ fun MapsScreen(
                         file = file,
                         sendEnabled = !sending,
                         onSendToWatch = { viewModel.sendMapToWatch(file) },
+                        onRename = { fileToRename = file },
                         onRemove = { fileToDelete = file },
                         routing = {
                             val tiles = remember(file.path, file.length()) {
@@ -279,7 +289,14 @@ private fun EmptyHint(text: String) {
 }
 
 @Composable
-private fun MapFileCard(file: File, sendEnabled: Boolean, onSendToWatch: () -> Unit, onRemove: () -> Unit, routing: @Composable () -> Unit) {
+private fun MapFileCard(
+    file: File,
+    sendEnabled: Boolean,
+    onSendToWatch: () -> Unit,
+    onRename: () -> Unit,
+    onRemove: () -> Unit,
+    routing: @Composable () -> Unit,
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         modifier = Modifier.fillMaxWidth(),
@@ -292,12 +309,19 @@ private fun MapFileCard(file: File, sendEnabled: Boolean, onSendToWatch: () -> U
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    file.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        file.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    // Not while a map is being sent: the transfer reads the file under its name.
+                    IconButton(onClick = onRename, enabled = sendEnabled, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.maps_rename), modifier = Modifier.size(18.dp))
+                    }
+                }
                 Text(
                     formatFileSize(file.length()),
                     style = MaterialTheme.typography.bodySmall,
@@ -323,6 +347,31 @@ private fun MapFileCard(file: File, sendEnabled: Boolean, onSendToWatch: () -> U
         }
         Box(modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { routing() }
     }
+}
+
+/** Asks for a new name of [file]; [onRename] returns false when the name cannot be used. */
+@Composable
+private fun RenameMapDialog(file: File, onRename: (String) -> Boolean, onClose: () -> Unit) {
+    var name by remember(file) { mutableStateOf(MapNames.editable(file)) }
+    var refused by remember(file) { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.maps_rename)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it; refused = false },
+                singleLine = true,
+                isError = refused,
+                supportingText = { Text(stringResource(if (refused) R.string.maps_rename_refused else R.string.maps_rename_note)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (onRename(name)) onClose() else refused = true }) { Text(stringResource(R.string.action_ok)) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable

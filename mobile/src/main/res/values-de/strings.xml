@@ -60,6 +60,9 @@
     <!-- Maps screen -->
     <string name="maps_remove_title">%1$s vom Telefon entfernen?</string>
     <string name="maps_remove_text">Nur die Kopie auf dem Telefon (%1$s) wird gelöscht. Eine bereits gesendete Karte bleibt auf der Uhr. Du kannst die Datei später wieder hinzufügen.</string>
+    <string name="maps_rename">Karte umbenennen</string>
+    <string name="maps_rename_note">Eine Kopie, die schon auf der Uhr ist, behält ihren Namen.</string>
+    <string name="maps_rename_refused">Dieser Name geht nicht oder ist schon vergeben.</string>
     <string name="maps_files_header">Kartendateien (.map)</string>
     <string name="maps_empty">Noch keine .map-Dateien. Füge unten eine hinzu.</string>
     <string name="maps_wifi_hint">Schnell, wenn Telefon und Uhr im selben WLAN sind</string>

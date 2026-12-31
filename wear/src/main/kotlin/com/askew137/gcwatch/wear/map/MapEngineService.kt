@@ -55,6 +55,7 @@ class MapEngineService(private val context: Context) {
     private var multiStore: QuietMapStore? = null
     @Volatile private var renderer: DatabaseRenderer? = null
     private var currentThemeMode: ThemeMode = ThemeMode.NORMAL
+    private var contours = false
     private var trails = false
     private var look = MapLook.CLASSIC
     private var houseNumbers = false
@@ -123,10 +124,11 @@ class MapEngineService(private val context: Context) {
         restyle()
     }
 
-    /** Contour lines and marked trails on or off (see [TrailOverlay]). */
-    fun setTrails(on: Boolean) {
-        if (on == trails) return
-        trails = on
+    /** Contour lines and marked trails, each on or off (see [TrailOverlay]). */
+    fun setTerrain(contours: Boolean, trails: Boolean) {
+        if (contours == this.contours && trails == this.trails) return
+        this.contours = contours
+        this.trails = trails
         restyle()
     }
 
@@ -164,7 +166,7 @@ class MapEngineService(private val context: Context) {
     }
 
     private fun jobFor(tile: Tile, store: QuietMapStore): RendererJob {
-        val style = Style(currentThemeMode == ThemeMode.NIGHT_RED, look, trails, houseNumbers, pois.isNotEmpty())
+        val style = Style(currentThemeMode == ThemeMode.NIGHT_RED, look, contours, trails, houseNumbers, pois.isNotEmpty())
         return RendererJob(tile, store, resolveTheme(style), displayModel, MAP_TEXT_SCALE, false, false)
     }
 
@@ -285,6 +287,7 @@ class MapEngineService(private val context: Context) {
     private data class Style(
         val night: Boolean,
         val look: MapLook,
+        val contours: Boolean,
         val trails: Boolean,
         val houseNumbers: Boolean,
         val pois: Boolean,
@@ -301,7 +304,6 @@ class MapEngineService(private val context: Context) {
                 style.look == MapLook.LIGHT || style.look.palette != null -> InternalRenderTheme.DEFAULT
                 else -> InternalRenderTheme.OSMARENDER
             }
-            val tint = style.look.tint
             val xml = OverlayRenderTheme(plain, IconStyle.provider.takeIf { style.look.icons != null }) { source ->
                 val palette = style.look.palette
                 val styled = if (palette == null) source else OutdoorTheme.build(
@@ -310,9 +312,8 @@ class MapEngineService(private val context: Context) {
                 val detail = if (style.night) styled else MapDetail.apply(
                     styled, style.houseNumbers, if (style.pois) PoiType.rules().let { style.look.icons?.use(it) ?: it } else null,
                 )
-                // Tint first: trail marks and contours keep their own colours.
-                val tinted = if (tint != null) MapTint.recolor(detail, tint) else detail
-                if (style.trails) TrailOverlay.apply(tinted, style.night, style.look.dark, style.look.contours) else tinted
+                val lined = if (style.contours) TrailOverlay.contours(detail, style.night, style.look.dark, style.look.contours) else detail
+                if (style.trails) TrailOverlay.trails(lined, style.night, style.look.dark) else lined
             }
             RenderThemeFuture(graphicFactory, xml, displayModel).also { Thread(it).start() }
         }

@@ -1,6 +1,32 @@
 package com.askew137.gcwatch.wear.ui.map
 
 import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.dialog.Dialog
+import com.askew137.gcwatch.core.communication.MapNames
 import com.askew137.gcwatch.wear.R
 import com.askew137.gcwatch.wear.map.MapLook
 import com.askew137.gcwatch.wear.map.PoiSection
@@ -27,7 +53,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,8 +84,18 @@ import com.askew137.gcwatch.wear.ui.theme.toComposeColor
 import com.askew137.gcwatch.wear.ui.theme.Black
 import java.io.File
 
+/** The outer two are icons: five words do not fit side by side at the top of a round screen. */
+private enum class MenuTab(@StringRes val labelRes: Int, val icon: ImageVector? = null) {
+    EXIT(R.string.tab_exit, androidx.compose.material.icons.Icons.Rounded.PowerSettingsNew),
+    MAPS(R.string.tab_maps),
+    LOOK(R.string.tab_look),
+    POIS(R.string.tab_pois),
+    OTHER(R.string.tab_other, androidx.compose.material.icons.Icons.Rounded.Settings),
+}
+
 /**
- * Bottom sheet-style overlay with four tabs:
+ * Bottom sheet-style overlay with the clock at the top and five tabs:
+ * - Konec: quitting the app, or leaving it running behind the watch face
  * - Mapy: map file selection with auto-detect toggle
  * - Vzhled: accent color, map look and house numbers
  * - Body: which points of interest the map shows
@@ -73,8 +108,9 @@ fun BottomMenuSheet(
     selectedMaps: List<File>,
     usedMaps: List<File>,
     automaticMapSelection: Boolean,
+    showContours: Boolean,
     showTrails: Boolean,
-    onShowTrailsChange: (Boolean) -> Unit,
+    onTerrainChange: (contours: Boolean, trails: Boolean) -> Unit,
     mapLook: MapLook,
     onMapLookChange: (MapLook) -> Unit,
     showHouseNumbers: Boolean,
@@ -89,14 +125,14 @@ fun BottomMenuSheet(
     serviceTimeoutMinutes: Int,
     onServiceTimeoutChange: (Int) -> Unit,
     onMapSelectionChange: (List<File>, Boolean) -> Unit,
+    onRenameMap: (File, String) -> Boolean,
     onDeleteMaps: (List<File>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableStateOf(MenuTab.MAPS) }
 
     // The system back gesture closes the sheet instead of leaving the screen.
     androidx.activity.compose.BackHandler(onBack = onDismiss)
-    val tabs = listOf(stringResource(R.string.tab_maps), stringResource(R.string.tab_look), stringResource(R.string.tab_pois), stringResource(R.string.tab_other))
 
     // Swipe right to close (the standard Wear gesture); without this wrapper the swipe would
     // be handled by the navigation host and leave the screen / the app.
@@ -116,37 +152,54 @@ fun BottomMenuSheet(
             // Tab row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                tabs.forEachIndexed { index, label ->
-                    val isSelected = selectedTab == index
-                    Text(
-                        text = label,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                        color = if (isSelected) MaterialTheme.colors.primary else Color.Gray,
-                        modifier = Modifier
-                            .clickable { selectedTab = index }
-                            .padding(horizontal = 3.dp, vertical = 4.dp),
-                    )
+                MenuTab.entries.forEach { tab ->
+                    val isSelected = selectedTab == tab
+                    val color = if (isSelected) MaterialTheme.colors.primary else Color.Gray
+                    if (tab.icon != null) {
+                        Icon(
+                            tab.icon,
+                            contentDescription = stringResource(tab.labelRes),
+                            tint = color,
+                            modifier = Modifier
+                                .clickable { selectedTab = tab }
+                                .padding(horizontal = 5.dp, vertical = 5.dp)
+                                .size(17.dp),
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(tab.labelRes),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                            color = color,
+                            modifier = Modifier
+                                .clickable { selectedTab = tab }
+                                .padding(horizontal = 3.dp, vertical = 5.dp),
+                        )
+                    }
                 }
             }
 
             Spacer(Modifier.height(8.dp))
 
             when (selectedTab) {
-                0 -> MapyTab(
+                MenuTab.EXIT -> ExitTab()
+                MenuTab.MAPS -> MapyTab(
                     availableMaps = availableMaps,
                     selectedMaps = selectedMaps,
                     usedMaps = usedMaps,
                     automatic = automaticMapSelection,
+                    showContours = showContours,
                     showTrails = showTrails,
-                    onShowTrailsChange = onShowTrailsChange,
+                    onTerrainChange = onTerrainChange,
                     onSelectionChange = onMapSelectionChange,
+                    onRename = onRenameMap,
                     onDelete = onDeleteMaps,
                 )
-                1 -> GivenThemeTab(
+                MenuTab.LOOK -> GivenThemeTab(
                     mapLook = mapLook,
                     onMapLookChange = onMapLookChange,
                     showHouseNumbers = showHouseNumbers,
@@ -154,8 +207,8 @@ fun BottomMenuSheet(
                     config = config,
                     onConfigChange = onConfigChange,
                 )
-                2 -> PoiTab(shownPois, onShownPoisChange)
-                3 -> OstatniTab(
+                MenuTab.POIS -> PoiTab(shownPois, onShownPoisChange)
+                MenuTab.OTHER -> OstatniTab(
                     config = config,
                     onConfigChange = onConfigChange,
                     reaction = reaction,
@@ -167,11 +220,40 @@ fun BottomMenuSheet(
                 )
             }
         }
+        // A complete style of its own: the curved text crashes on a theme style without a size in sp.
+        TimeText(timeTextStyle = TextStyle(color = Color.White, fontSize = 13.sp, letterSpacing = 0.sp, lineHeight = 15.sp))
     }
     }
 }
 
-// ── Tab 1: Map files ──────────────────────────────────────────────────────────
+// ── Tab 1: Quitting ───────────────────────────────────────────────────────────
+
+/** The only way out of the app besides the watch's own button: "back" on the map does nothing on purpose. */
+@Composable
+private fun ExitTab() {
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+    ) {
+        ExitChip(R.string.exit_quit, R.string.exit_quit_note, Color(0xFF8E1B1B)) { activity?.finish() }
+        ExitChip(R.string.exit_to_face, R.string.exit_to_face_note, Color.DarkGray) { activity?.moveTaskToBack(true) }
+    }
+}
+
+@Composable
+private fun ExitChip(@StringRes label: Int, @StringRes note: Int, color: Color, onClick: () -> Unit) {
+    Chip(
+        onClick = onClick,
+        label = { Text(stringResource(label), fontSize = 12.sp, maxLines = 1) },
+        secondaryLabel = { Text(stringResource(note), fontSize = 9.sp, color = Color.LightGray, maxLines = 2) },
+        colors = ChipDefaults.chipColors(backgroundColor = color),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+// ── Tab 2: Map files ──────────────────────────────────────────────────────────
 
 @Composable
 private fun MapyTab(
@@ -179,9 +261,11 @@ private fun MapyTab(
     selectedMaps: List<File>,
     usedMaps: List<File>,
     automatic: Boolean,
+    showContours: Boolean,
     showTrails: Boolean,
-    onShowTrailsChange: (Boolean) -> Unit,
+    onTerrainChange: (contours: Boolean, trails: Boolean) -> Unit,
     onSelectionChange: (List<File>, Boolean) -> Unit,
+    onRename: (File, String) -> Boolean,
     onDelete: (List<File>) -> Unit,
 ) {
     // Delete mode: the switches become checkboxes; "Smazat vybrané" asks once more before deleting.
@@ -190,41 +274,26 @@ private fun MapyTab(
     var toDelete by remember { mutableStateOf(setOf<File>()) }
     // A map that vanished (deleted elsewhere) must not stay ticked.
     val ticked = toDelete.filter { it in availableMaps }
+    var renaming by remember { mutableStateOf<File?>(null) }
+    RenameMapDialog(renaming, onRename) { renaming = null }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.verticalScroll(rememberScrollState()),
     ) {
-        ToggleChip(
-            checked = showTrails,
-            onCheckedChange = onShowTrailsChange,
-            label = { Text(stringResource(R.string.trails_label), fontSize = 11.sp, maxLines = 2) },
-            secondaryLabel = { Text(stringResource(R.string.trails_note), fontSize = 9.sp, color = Color.Gray, maxLines = 2) },
-            toggleControl = { Switch(checked = showTrails) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ToggleChipDefaults.toggleChipColors(
-                checkedStartBackgroundColor = Color.Transparent,
-                checkedEndBackgroundColor = Color.Transparent,
-            ),
-        )
+        LookSwitch(stringResource(R.string.contours_label), null, showContours) { onTerrainChange(it, showTrails) }
+        LookSwitch(stringResource(R.string.trails_label), null, showTrails) { onTerrainChange(showContours, it) }
+        Text(stringResource(R.string.trails_note), fontSize = 9.sp, color = Color.Gray)
         Spacer(Modifier.height(4.dp))
-        ToggleChip(
-            checked = automatic,
-            onCheckedChange = { onSelectionChange(selectedMaps, it) },
-            label = { Text(stringResource(R.string.maps_auto), fontSize = 11.sp, maxLines = 1) },
-            toggleControl = { Switch(checked = automatic) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ToggleChipDefaults.toggleChipColors(
-                checkedStartBackgroundColor = Color.Transparent,
-                checkedEndBackgroundColor = Color.Transparent,
-            ),
-        )
+        LookSwitch(stringResource(R.string.maps_auto), null, automatic) { onSelectionChange(selectedMaps, it) }
         // The map files are content, not settings: own heading, filled cards, no switches.
         if (availableMaps.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.maps_on_watch), fontSize = 10.sp, color = Color.Gray)
             if (automatic && !deleting) {
                 Text(stringResource(R.string.maps_picked_by_location), fontSize = 9.sp, color = Color.Gray)
+            } else if (!automatic && availableMaps.none { it in selectedMaps }) {
+                Text(stringResource(R.string.maps_none_ticked), fontSize = 9.sp, color = Color.Gray)
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -246,40 +315,14 @@ private fun MapyTab(
                         checkedEndBackgroundColor = Color(0xFF5A1010),
                     ),
                 )
-            } else if (automatic) {
-                val used = file in usedMaps
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MAP_CARD, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                ) {
-                    Text(file.name, fontSize = 11.sp, maxLines = 1, color = if (used) Color.White else Color.Gray)
-                    Text(
-                        formatSize(file.length()) + " · " +
-                            stringResource(if (used) R.string.map_in_use else R.string.map_elsewhere),
-                        fontSize = 9.sp,
-                        color = if (used) MaterialTheme.colors.primary else Color.Gray,
-                    )
-                }
             } else {
-                val isChecked = file in selectedMaps
-                ToggleChip(
+                val isChecked = if (automatic) null else file in selectedMaps
+                MapCard(
+                    file = file,
                     checked = isChecked,
-                    onCheckedChange = { checked ->
-                        val newSelection = if (checked) selectedMaps + file else selectedMaps - file
-                        onSelectionChange(newSelection, automatic)
-                    },
-                    label = { Text(file.name, fontSize = 11.sp, maxLines = 1) },
-                    secondaryLabel = { Text(formatSize(file.length()), fontSize = 9.sp, color = Color.Gray) },
-                    toggleControl = { Checkbox(checked = isChecked) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ToggleChipDefaults.toggleChipColors(
-                        checkedStartBackgroundColor = MAP_CARD,
-                        checkedEndBackgroundColor = MAP_CARD,
-                        uncheckedStartBackgroundColor = MAP_CARD,
-                        uncheckedEndBackgroundColor = MAP_CARD,
-                    ),
+                    inUse = if (isChecked == false) null else file in usedMaps,
+                    onCheckedChange = { onSelectionChange(if (it) selectedMaps + file else selectedMaps - file, automatic) },
+                    onRename = { renaming = file },
                 )
             }
             Spacer(Modifier.height(4.dp))
@@ -329,13 +372,108 @@ private fun MapyTab(
     }
 }
 
+/**
+ * One map file. [checked] is null when the maps are picked by location; [inUse] tells whether this map is drawn
+ * at the place on the screen (null: it is not ticked, so never).
+ */
+@Composable
+private fun MapCard(file: File, checked: Boolean?, inUse: Boolean?, onCheckedChange: (Boolean) -> Unit, onRename: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MAP_CARD)
+            .then(if (checked != null) Modifier.toggleable(checked, onValueChange = onCheckedChange) else Modifier)
+            .padding(start = 12.dp, top = 5.dp, bottom = 5.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                file.name, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = if (inUse == true) Color.White else Color.Gray,
+            )
+            val place = inUse?.let { " · " + stringResource(if (it) R.string.map_in_use else R.string.map_elsewhere) }.orEmpty()
+            Text(
+                formatSize(file.length()) + place, fontSize = 9.sp, lineHeight = 11.sp,
+                color = if (inUse == true) MaterialTheme.colors.primary else Color.Gray,
+            )
+        }
+        if (checked != null) Checkbox(checked = checked)
+        Icon(
+            androidx.compose.material.icons.Icons.Rounded.Edit,
+            contentDescription = stringResource(R.string.map_rename),
+            tint = Color.LightGray,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onRename)
+                .padding(horizontal = 10.dp, vertical = 9.dp)
+                .size(16.dp),
+        )
+    }
+}
+
+/** Asks for a new name of [file]; [onRename] returns false when the name cannot be used. */
+@Composable
+private fun RenameMapDialog(file: File?, onRename: (File, String) -> Boolean, onClose: () -> Unit) {
+    // Kept while the dialog slides away.
+    var shown by remember { mutableStateOf(file) }
+    if (file != null) shown = file
+    Dialog(showDialog = file != null, onDismissRequest = onClose) {
+        val map = shown ?: return@Dialog
+        val old = MapNames.editable(map)
+        var name by remember(map) { mutableStateOf(TextFieldValue(old, TextRange(old.length))) }
+        var refused by remember(map) { mutableStateOf(false) }
+        val focus = remember { FocusRequester() }
+        fun save() {
+            if (onRename(map, name.text)) onClose() else refused = true
+        }
+        LaunchedEffect(map) { focus.requestFocus() }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize().background(Black).padding(horizontal = 26.dp),
+        ) {
+            Text(stringResource(R.string.map_rename), fontSize = 12.sp, color = Color.White)
+            Spacer(Modifier.height(6.dp))
+            BasicTextField(
+                value = name,
+                onValueChange = { name = it; refused = false },
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                cursorBrush = SolidColor(MaterialTheme.colors.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { save() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MAP_CARD, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .focusRequester(focus),
+            )
+            Text(
+                if (refused) stringResource(R.string.map_rename_refused) else "",
+                fontSize = 9.sp, lineHeight = 11.sp, color = Color(0xFFFF8A80), textAlign = TextAlign.Center,
+                modifier = Modifier.heightIn(min = 16.dp).padding(top = 3.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Button(onClick = onClose, colors = ButtonDefaults.secondaryButtonColors(), modifier = Modifier.size(38.dp)) {
+                    Icon(androidx.compose.material.icons.Icons.Rounded.Close, stringResource(R.string.cancel), Modifier.size(20.dp))
+                }
+                Button(onClick = { save() }, modifier = Modifier.size(38.dp)) {
+                    Icon(androidx.compose.material.icons.Icons.Rounded.Check, stringResource(R.string.map_rename), Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
 /** Background of a map file in the list, so it does not read as a setting. */
 private val MAP_CARD = Color(0xFF262626)
 
 private fun formatSize(bytes: Long): String =
     if (bytes >= 1_000_000) "%.1f MB".format(bytes / 1_000_000.0) else "${bytes / 1000} kB"
 
-// ── Tab 2: Theme ──────────────────────────────────────────────────────────────
+// ── Tab 3: Theme ──────────────────────────────────────────────────────────────
 
 @Composable
 private fun GivenThemeTab(
@@ -423,7 +561,7 @@ private fun LookSwitch(label: String, note: String?, checked: Boolean, onChange:
         label = { Text(label, fontSize = 11.sp, maxLines = 1) },
         secondaryLabel = note?.let { { Text(it, fontSize = 9.sp, color = Color.Gray, maxLines = 2) } },
         toggleControl = { Switch(checked = checked) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(if (note == null) Modifier.height(40.dp) else Modifier),
         colors = ToggleChipDefaults.toggleChipColors(
             checkedStartBackgroundColor = Color.Transparent,
             checkedEndBackgroundColor = Color.Transparent,
@@ -431,7 +569,7 @@ private fun LookSwitch(label: String, note: String?, checked: Boolean, onChange:
     )
 }
 
-// ── Tab 3: Points of interest ─────────────────────────────────────────────────
+// ── Tab 4: Points of interest ─────────────────────────────────────────────────
 
 /** Sections that open and close, each with its checkboxes; at the end the way back to the default. */
 @Composable

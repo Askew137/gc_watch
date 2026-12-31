@@ -141,7 +141,7 @@ class GnssRepository(private val context: Context) {
         activeJob = scope.launch {
             @Suppress("MissingPermission")
             hardwareManager.locationFlow(intervalMs = intervalMs).collect { loc ->
-                _location.value = WatchLocation.fromAndroidLocation(loc)
+                _location.value = loc
             }
         }
     }

@@ -205,7 +205,7 @@ class MapDetailTest {
             val underpass = palette.getValue("underpass")
             assertTrue(elements(theme, "line").any { it.isUnder("tunnel", "yes") && it.isUnder("highway", "footway") && it.getAttribute("stroke") == underpass })
             assertTrue(palette.getValue("suburb") in theme && palette.getValue("town") in theme)
-            val trails = TrailOverlay.apply(theme, night = false, dark = look.dark, contours = look.contours)
+            val trails = TrailOverlay.trails(TrailOverlay.contours(theme, night = false, look.dark, look.contours), night = false, look.dark)
             assertEquals(look == MapLook.CACHING, "#cc00663a" in trails)
             assertEquals(look == MapLook.CACHING_DARK, "#cc4fa878" in trails)
             assertTrue(trails.indexOf("contour_ext") in trails.indexOf("k=\"building\"")..trails.indexOf("<!-- highway casings -->"))

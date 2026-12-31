@@ -17,7 +17,7 @@ class TrailOverlayTest {
 
     /** Contours above the area fills but under the roads, trail marks above the roads. */
     private fun assertOrder(theme: String, forest: String, roadsStart: String, afterRoads: String) {
-        val result = TrailOverlay.apply(theme, night = false)
+        val result = TrailOverlay.trails(TrailOverlay.contours(theme, night = false), night = false)
         wellFormed(result)
         val contours = result.indexOf("contour_ext")
         val marks = result.indexOf("osmc_color")
@@ -34,20 +34,27 @@ class TrailOverlayTest {
     }
 
     @Test
-    fun tintedStylesStayWellFormedAndKeepTransparency() {
-        for (name in listOf("osmarender", "default")) {
-            for (look in MapLook.entries) {
-                val tint = look.tint ?: continue
-                wellFormed(TrailOverlay.apply(MapTint.recolor(builtIn(name), tint), night = false))
-            }
+    fun contoursAndTrailMarksAreIndependent() {
+        val night = File("src/main/assets/themes/night_theme.xml").readText()
+        for ((theme, isNight) in listOf(builtIn("osmarender") to false, builtIn("default") to false, night to true)) {
+            val contours = TrailOverlay.contours(theme, isNight)
+            assertTrue("contour_ext" in contours && "osmc_color" !in contours)
+            val trails = TrailOverlay.trails(theme, isNight)
+            assertTrue("osmc_color" in trails && "contour_ext" !in trails)
         }
-        assertEquals("fill=\"#80000000\"", MapTint.recolor("fill=\"#80000000\"", MapTint::warm))
-        assertEquals("fill=\"#ffefcc\"", MapTint.recolor("fill=\"#FFFFFF\"", MapTint::warm))
+    }
+
+    @Test
+    fun invertedColoursKeepTransparencyAndHue() {
+        assertEquals("fill=\"#80ffffff\"", MapTint.recolor("fill=\"#80000000\"", MapTint::inverted))
+        assertEquals("fill=\"#0000ff\"", MapTint.recolor("fill=\"#0000FF\"", MapTint::inverted))
+        assertEquals("fill=\"#c9e4ff\"", MapTint.recolor("fill=\"#001b36\"", MapTint::inverted))
     }
 
     @Test
     fun nightThemeGetsTheRulesAtItsEnd() {
-        val result = TrailOverlay.apply(File("src/main/assets/themes/night_theme.xml").readText(), night = true)
+        val theme = File("src/main/assets/themes/night_theme.xml").readText()
+        val result = TrailOverlay.trails(TrailOverlay.contours(theme, night = true), night = true)
         wellFormed(result)
         assertTrue("contour_ext" in result && "osmc_color" in result)
     }

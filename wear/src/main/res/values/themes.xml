@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Wear OS base theme – Compose overrides everything at runtime. -->
-    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault" />
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault">
+        <!-- The system would take a drag to the right as "back" and the map could not be moved that way.
+             The menu, the compass and the dialogs close by their own swipe. -->
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
 </resources>

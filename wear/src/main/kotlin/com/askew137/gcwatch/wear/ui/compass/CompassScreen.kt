@@ -114,7 +114,10 @@ fun CompassScreen(
             Text(
                 text = when {
                     ageS > 15 -> stringResource(R.string.gps_old, ageS)
-                    loc.accuracyM.isFinite() -> stringResource(R.string.gps_accuracy, loc.accuracyM.roundToInt())
+                    loc.accuracyM.isFinite() -> stringResource(
+                        if (loc.accuracyEstimated) R.string.gps_accuracy_estimate else R.string.gps_accuracy,
+                        loc.accuracyM.roundToInt(),
+                    )
                     else -> stringResource(R.string.gps_accuracy_unknown)
                 },
                 fontSize = 10.sp,

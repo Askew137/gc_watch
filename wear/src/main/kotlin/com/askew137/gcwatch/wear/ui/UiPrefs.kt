@@ -32,6 +32,8 @@ object UiPrefs {
     private const val KEY_SERVICE_TIMEOUT_H = "service_timeout_hours"
     private const val KEY_SHOW_CARDINALS = "show_cardinals"
     private const val KEY_FORCE_COMPASS = "force_compass_accuracy"
+    private const val KEY_SHOW_CONTOURS = "show_contours"
+    /** Up to 1.2.0 it stood for the contour lines too. */
     private const val KEY_SHOW_TRAILS = "show_trails"
     private const val KEY_HOUSE_NUMBERS = "house_numbers"
     private const val KEY_POI_CHANGES = "poi_changes"
@@ -79,11 +81,14 @@ object UiPrefs {
         prefs(context).edit().putBoolean(KEY_SHOW_CARDINALS, on).apply()
     }
 
-    /** Contour lines and marked trails on the map; off by default. */
+    /** Contour lines on the map; off by default. */
+    fun showContours(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_CONTOURS, showTrails(context))
+
+    /** Marked trails on the map; off by default. */
     fun showTrails(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_TRAILS, false)
 
-    fun setShowTrails(context: Context, on: Boolean) {
-        prefs(context).edit().putBoolean(KEY_SHOW_TRAILS, on).apply()
+    fun setTerrain(context: Context, contours: Boolean, trails: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOW_CONTOURS, contours).putBoolean(KEY_SHOW_TRAILS, trails).apply()
     }
 
     /** House numbers on the day map; off by default, they crowd the small screen. */

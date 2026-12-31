@@ -19,10 +19,10 @@
     <string name="update_failed">Installation failed: %1$s</string>
 
     <!-- Exit dialog -->
-    <string name="exit_title">Quit GC Watch?</string>
-    <string name="exit_stay">Stay</string>
-    <string name="exit_quit">Quit</string>
-    <string name="exit_back_hint">Back again: to the watch face only, GPS keeps running.</string>
+    <string name="exit_quit">Quit GC Watch</string>
+    <string name="exit_quit_note">stops the background GPS too</string>
+    <string name="exit_to_face">Watch face only</string>
+    <string name="exit_to_face_note">GPS keeps running for now</string>
 
     <!-- Compass screen -->
     <string name="cd_map">Map</string>
@@ -54,6 +54,7 @@
     <string name="tab_look">Look</string>
     <string name="tab_pois">POI</string>
     <string name="tab_other">Other</string>
+    <string name="tab_exit">Quit</string>
     <string name="maps_auto">Auto by location</string>
     <string name="maps_delete">Delete maps…</string>
     <string name="maps_tick_to_delete">Tick maps to delete</string>
@@ -87,19 +88,19 @@
     <string name="language_de" translatable="false">Deutsch</string>
     <string name="line_route_length">Route · %1$s</string>
     <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="gps_accuracy_estimate">GPS ≈ ±%1$d m</string>
     <string name="gps_old">GPS: last fix %1$d s ago</string>
     <string name="gps_accuracy_unknown">GPS ± ? m</string>
     <string name="force_compass_label">Force maximum accuracy in compass mode</string>
     <string name="force_compass_note">also with the screen off; uses more battery</string>
-    <string name="trails_label">Contour lines and trails</string>
-    <string name="trails_note">from OpenAndroMaps maps</string>
+    <string name="contours_label">Contour lines</string>
+    <string name="trails_label">Marked trails</string>
+    <string name="trails_note">only in OpenAndroMaps maps</string>
     <string name="map_look">Map look</string>
     <string name="map_look_classic">Classic</string>
     <string name="map_look_light">Light</string>
-    <string name="map_look_muted">Muted</string>
     <string name="map_look_hiking">Hiking</string>
     <string name="map_look_caching">Geocaching</string>
-    <string name="map_look_paper">Paper</string>
     <string name="map_look_dark">Dark</string>
     <string name="map_look_caching_dark">GC dark</string>
     <string name="map_look_night">Night</string>
@@ -177,6 +178,9 @@
     <string name="cd_clear_target">Remove target</string>
     <string name="maps_on_watch">Maps on the watch</string>
     <string name="maps_picked_by_location">picked by location</string>
+    <string name="maps_none_ticked">nothing ticked: the map is blank</string>
     <string name="map_in_use">in use</string>
     <string name="map_elsewhere">outside this area</string>
+    <string name="map_rename">Rename map</string>
+    <string name="map_rename_refused">This name cannot be used, or another map has it.</string>
 </resources>

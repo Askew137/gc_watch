@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.askew137.gcwatch.core.communication.MapNames
 import com.askew137.gcwatch.core.model.AppConfig
 import com.askew137.gcwatch.mobile.R
 import com.askew137.gcwatch.mobile.maps.CopyProgress
@@ -159,6 +160,14 @@ class MobileViewModel(application: Application) : AndroidViewModel(application) 
             Timber.w("Could not delete %s", file.name)
         }
         refreshMapFiles()
+    }
+
+    /** Renames the phone's copy; false when the name cannot be used. A copy on the watch keeps its name. */
+    fun renameMapFile(file: File, typed: String): Boolean {
+        val renamed = MapNames.rename(file, typed) ?: return false
+        Timber.i("Renamed %s to %s", file.name, renamed.name)
+        refreshMapFiles()
+        return true
     }
 
     /** The user no longer wants to see the routing data of a map that is not on the phone. */

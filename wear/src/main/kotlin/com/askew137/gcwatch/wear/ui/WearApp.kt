@@ -1,5 +1,6 @@
 package com.askew137.gcwatch.wear.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import com.askew137.gcwatch.wear.WearApplication
 import androidx.compose.ui.platform.LocalContext
@@ -93,7 +94,9 @@ fun WearApp(
             startDestination = DEST_MAP,
         ) {
             composable(DEST_MAP) {
-                ExitOnBack()
+                // Dragging the map kept triggering "back", which quit or asked to. Quitting is in the menu now;
+                // the picked place and the menu have their own handlers, which come before this one.
+                BackHandler { }
                 // The screen reads the live state itself: values captured by the NavHost builder go stale
                 // (the compass distance stood still), only state read inside the destination is current.
                 val liveConfig by configViewModel.config.collectAsStateWithLifecycle()

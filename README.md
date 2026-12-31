@@ -39,13 +39,19 @@ gradle wrapper --gradle-version=8.9
 
 ## Stažení map
 
-Vrstevnice a turistické značky se zapínají v hodinkách (Menu → Mapy, výchozí stav vypnuto) a potřebují mapu, která je obsahuje, tedy z OpenAndroMaps (stažený `.zip` je potřeba rozbalit a přidat soubor `.map`). V Menu → Vzhled se vybírá vzhled mapy: klasický, světlý, turistický (barvami podle turistické mapy Mapy.com), Geocaching (podle mapy Trails z geocaching.com: článkované cestičky, tečkované podchody, šedé ikony), tlumený, papírový, tmavý (na šero, šetří baterku), GC tmavý (Geocaching na tmavém podkladu) nebo noční (červený).
+Vrstevnice a turistické značky se zapínají v hodinkách každé zvlášť (Menu → Mapy, výchozí stav vypnuto) a potřebují mapu, která je obsahuje, tedy z OpenAndroMaps (stažený `.zip` je potřeba rozbalit a přidat soubor `.map`). V Menu → Vzhled se vybírá vzhled mapy: klasický, světlý, turistický (barvami podle turistické mapy Mapy.com), Geocaching (podle mapy Trails z geocaching.com: článkované cestičky, tečkované podchody, šedé ikony), tmavý (na šero, šetří baterku), GC tmavý (Geocaching na tmavém podkladu) nebo noční (červený).
 
-Tamtéž se zapínají čísla domů (výchozí stav vypnuto). **Body zájmu** mají v Menu vlastní záložku: 56 typů ve čtyřech sekcích (jídlo a obchody, služby, výlety a kultura, doprava), každý se zaškrtává zvlášť. Výchozí je to, pro co má ikonu mapa geocaching.com; navíc jdou zapnout třeba lavičky, přístřešky, parkoviště nebo závory. Tlačítko úplně dole vrátí výchozí výběr. Semafory se nekreslí nikdy, noční mapa nekreslí body zájmu ani čísla domů.
+V Menu → Mapy se mapy buď vybírají samy podle polohy, nebo se zaškrtávají ručně; v seznamu je vidět, které se na zobrazeném místě používají. Mapa jedné země může sahat i za hranici: česká z OpenAndroMaps obsahuje i kus Saska. Tužkou se mapa přejmenuje, v hodinkách i v telefonu (každá kopie zvlášť).
+
+Ve Vzhledu se zapínají i čísla domů (výchozí stav vypnuto). **Body zájmu** mají v Menu vlastní záložku: 56 typů ve čtyřech sekcích (jídlo a obchody, služby, výlety a kultura, doprava), každý se zaškrtává zvlášť. Výchozí je to, pro co má ikonu mapa geocaching.com; navíc jdou zapnout třeba lavičky, přístřešky, parkoviště nebo závory. Tlačítko úplně dole vrátí výchozí výběr. Semafory se nekreslí nikdy, noční mapa nekreslí body zájmu ani čísla domů.
 
 - **Klepnutí na ikonu** ukáže, co to je a jak je to daleko; tlačítkem na kartě se tam dá navigovat.
 - **Dlouhé podržení** kdekoli na mapě vybere vlastní bod se stejnou kartou.
-- **Klepnutí na cíl** nabídne jeho zrušení. Kartu zavře šipka zpět nebo klepnutí jinam.
+- **Klepnutí na cíl** nabídne jeho zrušení. Kartu zavře gesto zpět nebo klepnutí jinam.
+
+Aplikace se ukončuje v Menu na první záložce (ikona vypnutí); gesto zpět na mapě schválně nedělá nic, aby nepřekáželo při posouvání.
+
+Kompas ukazuje pod vzdáleností přesnost GPS. Některé hodinky (OnePlus Watch 2) ji aplikacím neříkají a hlásí pořád 125 m; tam ji aplikace odhaduje sama z počtu, rozložení a síly signálu družic a označuje ji „≈“.
 
 O trasu si hodinky řeknou telefonu hned po zvolení cíle, takže je připravená, než ji tlačítkem vlevo nahoře zobrazíš.
 
