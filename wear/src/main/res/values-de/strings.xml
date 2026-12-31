@@ -52,9 +52,6 @@
     <string name="maps_delete_selected">Auswahl löschen (%1$d)</string>
     <string name="cancel">Abbrechen</string>
     <string name="look_accent">Akzent</string>
-    <string name="look_theme">Design</string>
-    <string name="theme_normal">Normal</string>
-    <string name="theme_night">Nacht</string>
     <string name="units_metric">Meter</string>
     <string name="units_imperial">Meilen</string>
     <string name="reaction_fast">Schnell</string>
@@ -84,13 +81,15 @@
     <string name="force_compass_note">auch bei dunklem Display; mehr Akku</string>
     <string name="trails_label">Höhenlinien und Wanderwege</string>
     <string name="trails_note">aus OpenAndroMaps-Karten</string>
-    <string name="map_look">Kartenstil (Tag)</string>
+    <string name="map_look">Kartenstil</string>
     <string name="map_look_classic">Klassisch</string>
     <string name="map_look_light">Hell</string>
-    <string name="map_look_paper">Papier</string>
     <string name="map_look_muted">Gedämpft</string>
     <string name="map_look_hiking">Wandern</string>
     <string name="map_look_caching">Geocaching</string>
+    <string name="map_look_paper">Papier</string>
+    <string name="map_look_dark">Dunkel</string>
+    <string name="map_look_night">Nacht</string>
     <string name="house_numbers">Hausnummern</string>
     <string name="pois_label">Orte (POI)</string>
     <string name="pois_note">Symbol antippen zeigt, was es ist</string>

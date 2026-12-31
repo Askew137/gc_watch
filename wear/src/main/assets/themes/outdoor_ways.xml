@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Areas, waters, roads and railways of the "Hiking" and "Geocaching" looks. The @names are colours,
+    Areas, waters, roads and railways of the "Hiking", "Geocaching" and "Dark" looks. The @names are colours,
     filled in by OutdoorTheme, which also appends places and points of interest from the library's
     DEFAULT style. The comments "turning circles" and "man_made features" are anchors of TrailOverlay.
 -->
@@ -81,13 +81,13 @@
 
     <!-- turning circles -->
     <rule e="node" k="highway" v="turning_circle">
-        <circle fill="#ffffff" radius="1.0" scale-radius="true" stroke="@casing" stroke-width="0.15" />
+        <circle fill="@road" radius="1.0" scale-radius="true" stroke="@casing" stroke-width="0.15" />
     </rule>
 
     <!-- squares and platforms -->
     <rule e="way" k="area" v="yes|true">
         <rule e="way" k="highway" v="*">
-            <area fill="#ffffff" stroke="@casing" stroke-width="0.12" />
+            <area fill="@road" stroke="@casing" stroke-width="0.12" />
         </rule>
     </rule>
     <rule e="way" k="railway|public_transport|highway" v="platform">
@@ -139,10 +139,10 @@
 
             <!-- highway cores -->
             <rule e="way" k="highway" v="service" zoom-min="14">
-                <line stroke="#ffffff" stroke-width="0.6" />
+                <line stroke="@road" stroke-width="0.6" />
             </rule>
             <rule e="way" k="highway" v="unclassified|residential|living_street|pedestrian|road|construction">
-                <line stroke="#ffffff" stroke-width="1.0" />
+                <line stroke="@road" stroke-width="1.0" />
             </rule>
             <rule e="way" k="highway" v="tertiary|tertiary_link">
                 <line stroke="@tertiary" stroke-width="1.2" />
@@ -165,7 +165,7 @@
     <rule e="way" k="tunnel" v="~|no|false">
         <rule e="way" k="railway" v="rail|narrow_gauge">
             <line stroke="@rail" stroke-width="0.45" stroke-linecap="butt" />
-            <line stroke="#ffffff" stroke-width="0.25" stroke-dasharray="12,12" stroke-linecap="butt" />
+            <line stroke="@dash" stroke-width="0.25" stroke-dasharray="12,12" stroke-linecap="butt" />
         </rule>
         <rule e="way" k="railway" v="tram|light_rail|subway">
             <line stroke="@rail" stroke-width="0.25" />
@@ -175,8 +175,8 @@
         <line stroke="@shore" stroke-width="0.3" stroke-dasharray="15,10" stroke-linecap="butt" />
     </rule>
     <rule e="way" k="aerialway" v="*">
-        <line stroke="#404040" stroke-width="0.3" stroke-linecap="butt" />
-        <line stroke="#404040" stroke-width="1.5" stroke-dasharray="2,60" stroke-linecap="butt" />
+        <line stroke="@lift" stroke-width="0.3" stroke-linecap="butt" />
+        <line stroke="@lift" stroke-width="1.5" stroke-dasharray="2,60" stroke-linecap="butt" />
     </rule>
     <rule e="way" k="barrier" v="fence|wall|city_wall|retaining_wall" zoom-min="17">
         <line stroke="@wall" stroke-width="0.1" />
@@ -188,25 +188,25 @@
     <!-- names -->
     <rule e="way" k="highway" v="*">
         <rule e="way" k="highway" v="motorway|trunk|primary" zoom-min="11">
-            <pathText fill="#404040" font-size="11" font-style="bold" k="ref" priority="-5" stroke="#ffffff" stroke-width="3.0" />
+            <pathText fill="@roadnumber" font-size="11" font-style="bold" k="ref" priority="-5" stroke="@halo" stroke-width="3.0" />
         </rule>
         <rule e="way" k="highway" v="*" zoom-min="15">
-            <pathText fill="#303030" font-size="10" font-style="bold" k="name" priority="-7" stroke="#ffffff" stroke-width="2.0" />
+            <pathText fill="@street" font-size="10" font-style="bold" k="name" priority="-7" stroke="@halo" stroke-width="2.0" />
         </rule>
     </rule>
     <rule e="way" k="waterway" v="river" zoom-min="12">
-        <pathText fill="@watertext" font-size="11" font-style="bold_italic" k="name" stroke="#ffffff" stroke-width="2.0" />
+        <pathText fill="@watertext" font-size="11" font-style="bold_italic" k="name" stroke="@halo" stroke-width="2.0" />
     </rule>
     <rule e="way" k="waterway" v="stream|canal" zoom-min="15">
-        <pathText fill="@watertext" font-size="10" font-style="italic" k="name" stroke="#ffffff" stroke-width="2.0" />
+        <pathText fill="@watertext" font-size="10" font-style="italic" k="name" stroke="@halo" stroke-width="2.0" />
     </rule>
     <rule e="way" k="natural|landuse" v="water|reservoir|basin" zoom-min="14">
-        <caption fill="@watertext" font-size="11" font-style="italic" k="name" stroke="#ffffff" stroke-width="2.0" />
+        <caption fill="@watertext" font-size="11" font-style="italic" k="name" stroke="@halo" stroke-width="2.0" />
     </rule>
     <rule e="way" k="leisure" v="*" zoom-min="16">
-        <caption fill="@areatext" font-size="10" font-style="bold" k="name" stroke="#ffffff" stroke-width="2.0" />
+        <caption fill="@areatext" font-size="10" font-style="bold" k="name" stroke="@halo" stroke-width="2.0" />
     </rule>
     <rule e="way" k="natural|landuse" v="forest|wood" zoom-min="15">
-        <caption fill="@areatext" font-size="10" font-style="italic" k="name" stroke="#ffffff" stroke-width="2.0" />
+        <caption fill="@areatext" font-size="10" font-style="italic" k="name" stroke="@halo" stroke-width="2.0" />
     </rule>
 

@@ -5,7 +5,8 @@ import com.askew137.gcwatch.wear.R
 import java.util.regex.Pattern
 
 /**
- * Looks of the day map; night mode has its own theme and ignores them. [tint] recolours the style
+ * Looks of the day map in the order of the menu, which adds the night map (`ThemeMode.NIGHT_RED`, shared
+ * with the phone) as the last choice; that one has its own theme and ignores them. [tint] recolours the style
  * before it is drawn, so it costs nothing per frame; icons and area patterns are images and keep theirs.
  */
 enum class MapLook(
@@ -13,17 +14,21 @@ enum class MapLook(
     val tint: ((Int) -> Int)? = null,
     /** Colours of [OutdoorTheme]; null = one of the library's styles. */
     val palette: Map<String, String>? = null,
+    /** Light texts, icons and trail marks on dark land. */
+    val dark: Boolean = false,
 ) {
     /** The library's OSMARENDER style as it is. */
     CLASSIC(R.string.map_look_classic),
     /** The library's other built-in style (DEFAULT). */
     LIGHT(R.string.map_look_light),
-    /** Warm, like a printed hiking map. */
-    PAPER(R.string.map_look_paper, MapTint::warm),
-    /** Nearly grey, so that trail marks, contours and the route stand out. */
-    MUTED(R.string.map_look_muted, MapTint::muted),
     HIKING(R.string.map_look_hiking, palette = OutdoorTheme.HIKING),
     CACHING(R.string.map_look_caching, palette = OutdoorTheme.CACHING),
+    /** Nearly grey, so that trail marks, contours and the route stand out. */
+    MUTED(R.string.map_look_muted, MapTint::muted),
+    /** Warm, like a printed hiking map. */
+    PAPER(R.string.map_look_paper, MapTint::warm),
+    /** For dusk, and easy on the battery of an OLED screen: unlike the night map it has colours, icons and names. */
+    DARK(R.string.map_look_dark, palette = OutdoorTheme.DARK, dark = true),
 }
 
 object MapTint {
@@ -37,6 +42,12 @@ object MapTint {
     }
 
     fun warm(rgb: Int): Int = map(rgb) { r, g, b -> Triple(r.toDouble(), g * 0.94, b * 0.80) }
+
+    /** Light for dark and the other way round; the hue stays, so water is still blue. */
+    fun inverted(rgb: Int): Int = map(rgb) { r, g, b ->
+        val shift = 255.0 - maxOf(r, g, b) - minOf(r, g, b)
+        Triple(r + shift, g + shift, b + shift)
+    }
 
     fun muted(rgb: Int): Int = map(rgb) { r, g, b ->
         val grey = 0.299 * r + 0.587 * g + 0.114 * b

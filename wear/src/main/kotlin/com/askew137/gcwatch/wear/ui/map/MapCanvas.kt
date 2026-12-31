@@ -72,6 +72,8 @@ fun MapCanvas(
     /** The tapped point of interest: ringed, so it is clear which icon the label is about. */
     picked: LatLon? = null,
     pickedIcon: ImageBitmap? = null,
+    /** The map is dark and its icons light. */
+    darkMap: Boolean = false,
 ) {
     val zoomByte = remember(zoom) { zoom.toInt().toByte() }
 
@@ -93,7 +95,7 @@ fun MapCanvas(
             if (picked != null) {
                 val (px, py) = latLonToCanvas(picked.lat, picked.lon, center, zoomByte.toInt(), canvasW, canvasH)
                 if (pickedIcon != null) {
-                    drawCircle(Color.White.copy(alpha = 0.6f), radius = 15.dp.toPx(), center = Offset(px, py))
+                    drawCircle((if (darkMap) Color.Black else Color.White).copy(alpha = 0.6f), radius = 15.dp.toPx(), center = Offset(px, py))
                     drawImage(pickedIcon, topLeft = Offset(px - pickedIcon.width / 2f, py - pickedIcon.height / 2f))
                 }
                 drawCircle(Color.Black.copy(alpha = 0.7f), radius = 15.dp.toPx(), center = Offset(px, py), style = Stroke(5.dp.toPx()))

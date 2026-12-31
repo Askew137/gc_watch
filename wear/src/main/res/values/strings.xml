@@ -60,9 +60,6 @@
     <string name="maps_delete_selected">Delete selected (%1$d)</string>
     <string name="cancel">Cancel</string>
     <string name="look_accent">Accent</string>
-    <string name="look_theme">Theme</string>
-    <string name="theme_normal">Normal</string>
-    <string name="theme_night">Night</string>
     <string name="units_metric">Metres</string>
     <string name="units_imperial">Miles</string>
     <string name="reaction_fast">Fast</string>
@@ -95,13 +92,15 @@
     <string name="force_compass_note">also with the screen off; uses more battery</string>
     <string name="trails_label">Contour lines and trails</string>
     <string name="trails_note">from OpenAndroMaps maps</string>
-    <string name="map_look">Map look (day)</string>
+    <string name="map_look">Map look</string>
     <string name="map_look_classic">Classic</string>
     <string name="map_look_light">Light</string>
-    <string name="map_look_paper">Paper</string>
     <string name="map_look_muted">Muted</string>
     <string name="map_look_hiking">Hiking</string>
     <string name="map_look_caching">Geocaching</string>
+    <string name="map_look_paper">Paper</string>
+    <string name="map_look_dark">Dark</string>
+    <string name="map_look_night">Night</string>
     <string name="house_numbers">House numbers</string>
     <string name="pois_label">Points of interest</string>
     <string name="pois_note">tap an icon to see what it is</string>

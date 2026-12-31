@@ -39,7 +39,7 @@ gradle wrapper --gradle-version=8.9
 
 ## Stažení map
 
-Vrstevnice a turistické značky se zapínají v hodinkách (Menu → Mapy, výchozí stav vypnuto) a potřebují mapu, která je obsahuje, tedy z OpenAndroMaps (stažený `.zip` je potřeba rozbalit a přidat soubor `.map`). V denním režimu jde navíc v Menu → Vzhled vybrat vzhled mapy: klasický, světlý, papírový, tlumený, turistický (barvami podle turistické mapy Mapy.com) nebo Geocaching (podle mapy v aplikaci Geocaching).
+Vrstevnice a turistické značky se zapínají v hodinkách (Menu → Mapy, výchozí stav vypnuto) a potřebují mapu, která je obsahuje, tedy z OpenAndroMaps (stažený `.zip` je potřeba rozbalit a přidat soubor `.map`). V Menu → Vzhled se vybírá vzhled mapy: klasický, světlý, turistický (barvami podle turistické mapy Mapy.com), Geocaching (podle mapy v aplikaci Geocaching), tlumený, papírový, tmavý (na šero, šetří baterku) nebo noční (červený).
 
 Tamtéž se zapínají čísla domů (výchozí stav vypnuto) a body zájmu po skupinách: zastávky a nádraží, auto (parkoviště, benzinky, závory), obchody a služby, výlety a památky. Semafory se nekreslí nikdy, noční mapa nekreslí body zájmu ani čísla domů.
 

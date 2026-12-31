@@ -375,43 +375,25 @@ private fun GivenThemeTab(
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.look_theme), fontSize = 10.sp, color = Color.Gray)
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeMode.entries.forEach { mode ->
-                Chip(
-                    onClick = { onConfigChange(config.copy(themeMode = mode)) },
-                    label = {
-                        Text(
-                            text = stringResource(if (mode == ThemeMode.NORMAL) R.string.theme_normal else R.string.theme_night),
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    },
-                    colors = ChipDefaults.chipColors(
-                        backgroundColor = if (config.themeMode == mode)
-                            MaterialTheme.colors.primary.copy(alpha = 0.3f)
-                        else Color.DarkGray,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.map_look), fontSize = 10.sp, color = Color.Gray)
         Spacer(Modifier.height(4.dp))
-        MapLook.entries.chunked(2).forEach { rowLooks ->
+        val night = config.themeMode == ThemeMode.NIGHT_RED
+        // null = the night map; the day look stays remembered behind it, for when the phone turns the night off
+        (MapLook.entries + null).chunked(2).forEach { rowLooks ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(vertical = 3.dp),
             ) {
                 rowLooks.forEach { look ->
                     Chip(
-                        onClick = { onMapLookChange(look) },
+                        onClick = {
+                            look?.let(onMapLookChange)
+                            val mode = if (look == null) ThemeMode.NIGHT_RED else ThemeMode.NORMAL
+                            if (mode != config.themeMode) onConfigChange(config.copy(themeMode = mode))
+                        },
                         label = {
                             Text(
-                                text = stringResource(look.labelRes),
+                                text = stringResource(look?.labelRes ?: R.string.map_look_night),
                                 fontSize = 10.sp,
                                 maxLines = 1,
                                 textAlign = TextAlign.Center,
@@ -419,7 +401,7 @@ private fun GivenThemeTab(
                             )
                         },
                         colors = ChipDefaults.chipColors(
-                            backgroundColor = if (mapLook == look)
+                            backgroundColor = if (if (night) look == null else look == mapLook)
                                 MaterialTheme.colors.primary.copy(alpha = 0.3f)
                             else Color.DarkGray,
                         ),

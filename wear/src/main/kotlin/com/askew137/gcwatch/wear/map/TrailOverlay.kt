@@ -1,6 +1,7 @@
 package com.askew137.gcwatch.wear.map
 
 import org.mapsforge.map.rendertheme.XmlRenderTheme
+import org.mapsforge.map.rendertheme.XmlThemeResourceProvider
 
 /**
  * Adds contour lines and marked trails to a render theme. The data comes from maps that carry it
@@ -18,9 +19,10 @@ object TrailOverlay {
 
     private const val END = "</rendertheme>"
 
-    fun apply(theme: String, night: Boolean): String {
+    fun apply(theme: String, night: Boolean, dark: Boolean = false): String {
         if (night) return theme.insertBefore(listOf(END), NIGHT_CONTOURS + NIGHT_TRAILS)
-        return theme.insertBefore(BELOW_ROADS, DAY_CONTOURS).insertBefore(ABOVE_ROADS, DAY_TRAILS)
+        fun String.colored() = if (dark) MapTint.recolor(this, MapTint::inverted) else this
+        return theme.insertBefore(BELOW_ROADS, DAY_CONTOURS.colored()).insertBefore(ABOVE_ROADS, DAY_TRAILS.colored())
     }
 
     /** A theme of another library version may lack the anchors; then the end of the theme has to do. */
@@ -76,11 +78,14 @@ object TrailOverlay {
     """
 }
 
-/** [base] with its XML passed through [transform]; symbols and paths stay those of [base]. */
+/** [base] with its XML passed through [transform]; symbols stay those of [base] unless [icons] has them. */
 class OverlayRenderTheme(
     private val base: XmlRenderTheme,
+    private val icons: XmlThemeResourceProvider? = null,
     private val transform: (String) -> String,
 ) : XmlRenderTheme by base {
+    override fun getResourceProvider(): XmlThemeResourceProvider? = icons ?: base.resourceProvider
+
     override fun getRenderThemeAsStream() =
         transform(base.renderThemeAsStream.bufferedReader().use { it.readText() }).byteInputStream()
 }

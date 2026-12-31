@@ -152,12 +152,13 @@ class MapDetailTest {
         assertNull(kindsOf(listOf(Tag("natural", "wood"))))
     }
 
-    /** The two looks with our own roads: complete colours, and the anchors that trails and contours need. */
+    /** The looks with our own roads: complete colours, and the anchors that trails and contours need. */
     @Test
     fun outdoorLooksAreCompleteThemes() {
         val ways = File("src/main/assets/${OutdoorTheme.WAYS_ASSET}").readText()
-        for (palette in MapLook.entries.mapNotNull { it.palette }) {
-            val theme = OutdoorTheme.build(ways, builtIn("default"), palette)
+        for (look in MapLook.entries) {
+            val palette = look.palette ?: continue
+            val theme = OutdoorTheme.build(ways, builtIn("default"), palette, look.dark)
             assertFalse("\"@" in theme)
             assertTrue(palette.getValue("suburb") in theme && palette.getValue("town") in theme)
             assertTrue(elements(theme, "symbol").any { it.isUnder("highway", "bus_stop") })
@@ -166,5 +167,32 @@ class MapDetailTest {
             assertTrue(trails.indexOf("osmc_color") > trails.indexOf("<!-- highway cores -->"))
             assertTrue(elements(MapDetail.apply(trails, houseNumbers = false, hidden = PoiGroup.entries.toSet()), "symbol").none { it.isUnder("highway", "bus_stop") })
         }
+    }
+
+    /** On dark land: no dark letters, light outlines or original icons left over. */
+    @Test
+    fun darkLookIsLightOnDark() {
+        val ways = File("src/main/assets/${OutdoorTheme.WAYS_ASSET}").readText()
+        val theme = OutdoorTheme.build(ways, builtIn("default"), OutdoorTheme.DARK, dark = true)
+        fun light(color: String) = color.takeLast(6).chunked(2).map { it.toInt(16) }.let { it.max() + it.min() > 255 }
+        for (text in elements(theme, "caption") + elements(theme, "pathText")) {
+            assertTrue(text.getAttribute("fill"), light(text.getAttribute("fill")))
+            assertFalse(text.getAttribute("stroke"), light(text.getAttribute("stroke")))
+        }
+        val icons = elements(theme, "symbol").map { it.getAttribute("src") }.toSet()
+        assertTrue(icons.size > 50)
+        for (icon in icons) {
+            val svg = DarkIcons.provider.createInputStream("/assets/", icon)!!.bufferedReader().use { it.readText() }
+            assertTrue(icon, elements(svg, "svg").single().hasAttribute("fill"))
+            assertFalse(icon, "#734a08" in svg.lowercase())
+        }
+        assertNull(DarkIcons.provider.createInputStream("/assets/", "jar:symbols/bench.svg"))
+    }
+
+    @Test
+    fun invertingKeepsTheHue() {
+        assertEquals(0x000000, MapTint.inverted(0xFFFFFF))
+        assertEquals(0xF7CE8C, MapTint.inverted(0x734A08))
+        assertEquals(0x734A08, MapTint.inverted(MapTint.inverted(0x734A08)))
     }
 }

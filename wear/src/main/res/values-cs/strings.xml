@@ -52,9 +52,6 @@
     <string name="maps_delete_selected">Smazat vybrané (%1$d)</string>
     <string name="cancel">Zrušit</string>
     <string name="look_accent">Akcent</string>
-    <string name="look_theme">Téma</string>
-    <string name="theme_normal">Normální</string>
-    <string name="theme_night">Noční</string>
     <string name="units_metric">Metry</string>
     <string name="units_imperial">Míle</string>
     <string name="reaction_fast">Rychlá</string>
@@ -84,13 +81,15 @@
     <string name="force_compass_note">i při zhasnutém displeji; víc baterie</string>
     <string name="trails_label">Vrstevnice a turist. značky</string>
     <string name="trails_note">z map OpenAndroMaps</string>
-    <string name="map_look">Vzhled mapy (den)</string>
+    <string name="map_look">Vzhled mapy</string>
     <string name="map_look_classic">Klasický</string>
     <string name="map_look_light">Světlý</string>
-    <string name="map_look_paper">Papírový</string>
     <string name="map_look_muted">Tlumený</string>
     <string name="map_look_hiking">Turistický</string>
     <string name="map_look_caching">Geocaching</string>
+    <string name="map_look_paper">Papírový</string>
+    <string name="map_look_dark">Tmavý</string>
+    <string name="map_look_night">Noční</string>
     <string name="house_numbers">Čísla domů</string>
     <string name="pois_label">Body zájmu</string>
     <string name="pois_note">klepnutím na ikonu zjistíš, co to je</string>

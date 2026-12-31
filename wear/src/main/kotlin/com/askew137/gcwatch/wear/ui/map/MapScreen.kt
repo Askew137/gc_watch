@@ -264,6 +264,7 @@ fun MapScreen(
             accentColor = accentColor,
             picked = picked?.let { LatLon(it.lat, it.lon) },
             pickedIcon = picked?.icon,
+            darkMap = mapLook.dark,
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
